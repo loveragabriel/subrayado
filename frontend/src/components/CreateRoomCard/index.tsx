@@ -62,6 +62,8 @@ export default function CreateRoomCard({ lang, onSuccess }: Props) {
 
     try {
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/rooms`, { method: 'POST', body: formData })
+      // The throttler's message is "ThrottlerException: Too Many Requests"
+      if (response.status === 429) return setError(t.errRateLimited)
       const data = await response.json()
 
       if (!response.ok) throw new Error(data.message || 'Error al crear sala')

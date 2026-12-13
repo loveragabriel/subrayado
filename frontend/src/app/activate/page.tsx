@@ -16,6 +16,7 @@ function ActivateContent() {
 
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/rooms/verify?token=${token}`)
       .then(async (res) => {
+        if (res.status === 429) throw new Error('Demasiados intentos. Esperá un minuto y recargá la página.')
         const data = await res.json()
         if (!res.ok) throw new Error(data.message || 'Token inválido.')
         localStorage.setItem(`adminToken:${data.roomId}`, data.adminToken)

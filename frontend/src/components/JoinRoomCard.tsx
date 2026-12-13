@@ -8,6 +8,8 @@ const copy = {
     joinBtn: 'Entrar a la Sala',
     errPinLength: 'El PIN debe tener 8 caracteres.',
     errNotFound: 'PIN inválido o sala inexistente.',
+    errRateLimited: 'Demasiados intentos. Esperá un minuto y volvé a probar.',
+    errNetwork: 'No se pudo conectar con el servidor. Intentá de nuevo.',
   },
   en: {
     title: 'Join Room',
@@ -15,6 +17,8 @@ const copy = {
     joinBtn: 'Enter Room',
     errPinLength: 'PIN must be 8 characters.',
     errNotFound: 'Invalid PIN or room not found.',
+    errRateLimited: 'Too many attempts. Wait a minute and try again.',
+    errNetwork: 'Could not reach the server. Please try again.',
   },
 }
 
@@ -33,14 +37,18 @@ export default function JoinRoomCard({ lang, onJoin }: Props) {
     setError(null)
     if (pin.length < 8) return setError(t.errPinLength)
 
+    let response: Response
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/rooms/join/${pin.toUpperCase()}`)
-      if (!response.ok) throw new Error()
-      const room = await response.json()
-      onJoin(room.id)
+      response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/rooms/join/${pin.toUpperCase()}`)
     } catch {
-      setError(t.errNotFound)
+      return setError(t.errNetwork)
     }
+    // A 429 used to read as "invalid PIN", which sends people retyping it
+    if (response.status === 429) return setError(t.errRateLimited)
+    if (response.status === 404) return setError(t.errNotFound)
+    if (!response.ok) return setError(t.errNetwork)
+    const room = await response.json()
+    onJoin(room.id)
   }
 
   return (
