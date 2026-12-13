@@ -4,12 +4,13 @@ import {
   IsOptional,
   IsArray,
   ArrayMinSize,
+  ArrayMaxSize,
   ValidateNested,
   MaxLength,
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { HighlightAreaDto } from './highlight-area.dto';
+import { HighlightAreaDto, MAX_HIGHLIGHT_AREAS } from './highlight-area.dto';
 
 export class SendHighlightDto {
   @IsString()
@@ -21,6 +22,7 @@ export class SendHighlightDto {
 
   @IsArray()
   @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_HIGHLIGHT_AREAS)
   @ValidateNested({ each: true })
   @Type(() => HighlightAreaDto)
   coords: HighlightAreaDto[];

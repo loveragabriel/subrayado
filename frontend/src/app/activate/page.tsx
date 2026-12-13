@@ -7,14 +7,12 @@ import Link from 'next/link'
 function ActivateContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const [error, setError] = useState<string | null>(null)
+  const token = searchParams.get('token')
+  const [fetchError, setFetchError] = useState<string | null>(null)
+  const error = token ? fetchError : 'Token no encontrado.'
 
   useEffect(() => {
-    const token = searchParams.get('token')
-    if (!token) {
-      setError('Token no encontrado.')
-      return
-    }
+    if (!token) return
 
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/rooms/verify?token=${token}`)
       .then(async (res) => {
@@ -24,9 +22,9 @@ function ActivateContent() {
         router.replace(`/room/${data.roomId}`)
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : 'Error al verificar el token.')
+        setFetchError(err instanceof Error ? err.message : 'Error al verificar el token.')
       })
-  }, [searchParams, router])
+  }, [token, router])
 
   if (error) {
     return (

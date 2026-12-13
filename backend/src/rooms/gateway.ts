@@ -4,7 +4,9 @@ import {
   MessageBody,
   ConnectedSocket,
   WebSocketServer,
+  WsException,
 } from '@nestjs/websockets';
+import { UseFilters, UsePipes, ValidationPipe } from '@nestjs/common';
 
 import { Server } from 'socket.io';
 import { RoomsService } from './rooms.service';
@@ -13,6 +15,18 @@ import { AddWordDto } from './dto/add-word.dto';
 import { WS_ERRORS } from './constants/ws-errors.constants';
 import type { RoomSocket } from './types/socket.types';
 import { Logger } from '@nestjs/common/services/logger.service';
+import { WsErrorFilter } from './filters/ws-error.filter';
+
+// The global ValidationPipe from main.ts does not run on gateways
+@UsePipes(
+  new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+    exceptionFactory: () => new WsException(WS_ERRORS.INVALID_PAYLOAD),
+  }),
+)
+@UseFilters(new WsErrorFilter())
 @WebSocketGateway({
   cors: { origin: process.env.ALLOWED_ORIGIN },
 })
@@ -43,12 +57,24 @@ export class RoomsGateway {
     return true;
   }
 
+  // A socket is only in a room after a successful joinRoom, which already
+  // checked that the room exists; this keeps clients from writing to rooms
+  // they never joined.
+  private isMember(client: RoomSocket, roomId: string): boolean {
+    return client.rooms.has(roomId);
+  }
+
   // Check with a user connects
   @SubscribeMessage('joinRoom')
   async handleJoinRoom(
     @MessageBody() roomId: string,
     @ConnectedSocket() client: RoomSocket,
   ) {
+    // ValidationPipe skips primitive bodies, so check the room id by hand
+    if (typeof roomId !== 'string' || roomId.length === 0) {
+      client.emit('error', WS_ERRORS.INVALID_PAYLOAD);
+      return;
+    }
     try {
       const room = await this.roomService.findOneWithToken(roomId);
       if (!room) {
@@ -94,9 +120,8 @@ export class RoomsGateway {
         return;
       }
 
-      const room = await this.roomService.findOne(data.roomId);
-      if (!room) {
-        client.emit('error', WS_ERRORS.ROOM_NOT_FOUND);
+      if (!this.isMember(client, data.roomId)) {
+        client.emit('error', WS_ERRORS.NOT_IN_ROOM);
         return;
       }
       const newHighlight = await this.roomService.createHighlight(data);
@@ -124,9 +149,8 @@ export class RoomsGateway {
     }
 
     try {
-      const room = await this.roomService.findOne(data.roomId);
-      if (!room) {
-        client.emit('error', WS_ERRORS.ROOM_NOT_FOUND);
+      if (!this.isMember(client, data.roomId)) {
+        client.emit('error', WS_ERRORS.NOT_IN_ROOM);
         return;
       }
 

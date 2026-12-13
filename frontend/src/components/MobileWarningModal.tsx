@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
 const copy = {
   es: {
@@ -26,22 +26,26 @@ function GlobeIcon() {
   )
 }
 
+const MOBILE_MAX_WIDTH = 767
+
+// Read the viewport once on the client. The server snapshot is `false`, so the
+// prerendered HTML and the first client render match (no hydration mismatch).
+// The no-op subscribe keeps the original behaviour: checked on load, not on resize.
+const subscribe = () => () => {}
+const getIsMobile = () => window.innerWidth <= MOBILE_MAX_WIDTH
+const getServerIsMobile = () => false
+
 interface MobileWarningModalProps {
   lang: 'es' | 'en'
 }
 
 export default function MobileWarningModal({ lang: initialLang }: MobileWarningModalProps) {
-  const [visible, setVisible] = useState(false)
+  const isMobile = useSyncExternalStore(subscribe, getIsMobile, getServerIsMobile)
+  const [dismissed, setDismissed] = useState(false)
   const [lang, setLang] = useState<'es' | 'en'>(initialLang)
   const t = copy[lang]
 
-  useEffect(() => {
-    if (window.innerWidth < 768) {
-      setVisible(true)
-    }
-  }, [])
-
-  if (!visible) return null
+  if (!isMobile || dismissed) return null
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 px-6">
@@ -59,7 +63,7 @@ export default function MobileWarningModal({ lang: initialLang }: MobileWarningM
         </div>
         <p className="text-sm text-slate-600 leading-relaxed mb-6">{t.body}</p>
         <button
-          onClick={() => setVisible(false)}
+          onClick={() => setDismissed(true)}
           className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
         >
           {t.button}

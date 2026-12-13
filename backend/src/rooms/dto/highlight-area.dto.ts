@@ -1,5 +1,8 @@
 import { IsInt, IsNumber, Min, Max } from 'class-validator';
 
+// One area per selected line; caps the JSON stored per highlight
+export const MAX_HIGHLIGHT_AREAS = 200;
+
 export class HighlightAreaDto {
   @IsInt()
   @Min(0)
