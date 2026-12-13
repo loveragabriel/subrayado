@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { io, Socket } from 'socket.io-client'
 import '@react-pdf-viewer/core/lib/styles/index.css'
@@ -10,6 +10,12 @@ import { Highlight } from '@/types/highlights'
 import GlossarySidebar from '@/components/GlossarySidebar'
 import SummaryPanel from '@/components/SummaryPanel'
 import MobileWarningModal from '@/components/MobileWarningModal'
+import {
+  ConnectionBanner,
+  ErrorToast,
+  type ConnectionState,
+  type SocketErrorCode,
+} from '@/components/SocketStatus'
 
 const PdfViewer = dynamic(() => import('@/components/PdfViewer'), {
   ssr: false,
@@ -63,6 +69,12 @@ export default function RoomPage() {
   const [glossaryEntries, setGlossaryEntries] = useState<Highlight[]>([])
   const [isGlossaryOpen, setIsGlossaryOpen] = useState(false)
   const [isSummaryOpen, setIsSummaryOpen] = useState(false)
+  const [connection, setConnection] = useState<ConnectionState>({ kind: 'connecting' })
+  const [toast, setToast] = useState<{ code: string; id: number } | null>(null)
+  const [retryKey, setRetryKey] = useState(0)
+
+  const showError = useCallback((code: string) => setToast({ code, id: Date.now() }), [])
+  const closeToast = useCallback(() => setToast(null), [])
 
   const [adminToken] = useState<string | null>(() =>
     typeof window !== 'undefined' ? localStorage.getItem(`adminToken:${params.id as string}`) : null
@@ -90,25 +102,70 @@ export default function RoomPage() {
     if (!params.id) return
 
     const newSocket = io(`${process.env.NEXT_PUBLIC_API_URL}`, { transports: ['websocket'], auth: { adminToken } })
+    socketRef.current = newSocket
+    // Read by the error handler: the same code means "could not join" before
+    // joinedRoom and "this action failed" after it.
+    let joined = false
 
-    socketRef.current = newSocket 
-    
     newSocket.on('connect', () => {
       newSocket.emit('joinRoom', params.id)
+    })
+
+    // Only hand the socket to the viewer once the server confirms the join.
+    // Events emitted earlier (including ones buffered while offline, which
+    // socket.io flushes before the connect handler runs) would be rejected
+    // with NOT_IN_ROOM.
+    newSocket.on('joinedRoom', () => {
+      joined = true
       setSocket(newSocket)
+      setConnection({ kind: 'joined' })
+    })
+
+    newSocket.on('disconnect', (reason) => {
+      joined = false
+      setSocket(null)
+      // Our own disconnect (unmount, retry) is not a lost connection
+      if (reason !== 'io client disconnect') setConnection({ kind: 'reconnecting' })
+    })
+
+    newSocket.on('connect_error', () => {
+      if (!joined) setConnection((c) => (c.kind === 'blocked' ? c : { kind: 'reconnecting' }))
+    })
+
+    newSocket.on('error', (err: { code?: string }) => {
+      const code = (err?.code ?? 'INTERNAL_ERROR') as SocketErrorCode
+      if (!joined) {
+        // Before joinedRoom the only event sent is joinRoom, so any error means
+        // the join failed. The socket stays connected and socket.io will not
+        // retry it, so stop and let the user retry.
+        setConnection({ kind: 'blocked', code })
+        newSocket.disconnect()
+        return
+      }
+      if (code === 'NOT_IN_ROOM') {
+        // The server no longer has us in the room: join again
+        joined = false
+        setSocket(null)
+        setConnection({ kind: 'reconnecting' })
+        newSocket.emit('joinRoom', params.id)
+      }
+      showError(code)
     })
 
     newSocket.on('newGlossaryEntry', (entry: Highlight) => {
-      console.log('📩 New glossary entry received')
       setGlossaryEntries((current) => [...current, entry])
     })
 
     return () => {
-      newSocket.off('newGlossaryEntry');
-      newSocket.off('connect_error');
-      newSocket.disconnect();
+      newSocket.removeAllListeners()
+      newSocket.disconnect()
     }
-  }, [params.id, adminToken])
+  }, [params.id, adminToken, retryKey, showError])
+
+  const retryConnection = () => {
+    setConnection({ kind: 'connecting' })
+    setRetryKey((k) => k + 1)
+  }
 
   if (!room) return <div className="p-10 text-center">{t.loading}</div>
 
@@ -170,6 +227,8 @@ export default function RoomPage() {
         </div>
       </header>
 
+      <ConnectionBanner state={connection} lang={lang} onRetry={retryConnection} />
+
       <main className="flex-1 overflow-hidden bg-slate-200">
         <PdfViewer
           fileUrl={room.bookUrl}
@@ -177,6 +236,7 @@ export default function RoomPage() {
           socket={socket}
           initialHighlights={room.highlights}
           lang={lang}
+          onError={showError}
         />
       </main>
 
@@ -185,6 +245,8 @@ export default function RoomPage() {
         isOpen={isGlossaryOpen}
         onClose={() => setIsGlossaryOpen(false)}
       />
+
+      <ErrorToast toast={toast} lang={lang} onClose={closeToast} />
 
       {isSummaryOpen && (
         <SummaryPanel
