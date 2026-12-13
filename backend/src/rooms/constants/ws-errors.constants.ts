@@ -1,5 +1,9 @@
 export const WS_ERRORS = {
   ROOM_NOT_FOUND: { code: 'ROOM_NOT_FOUND', message: 'Sala no encontrada' },
+  NOT_IN_ROOM: {
+    code: 'NOT_IN_ROOM',
+    message: 'No te uniste a esta sala',
+  },
   ROOM_FULL: {
     code: 'ROOM_FULL',
     message: 'La sala alcanzó el límite de usuarios',

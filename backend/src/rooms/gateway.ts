@@ -57,6 +57,13 @@ export class RoomsGateway {
     return true;
   }
 
+  // A socket is only in a room after a successful joinRoom, which already
+  // checked that the room exists; this keeps clients from writing to rooms
+  // they never joined.
+  private isMember(client: RoomSocket, roomId: string): boolean {
+    return client.rooms.has(roomId);
+  }
+
   // Check with a user connects
   @SubscribeMessage('joinRoom')
   async handleJoinRoom(
@@ -113,9 +120,8 @@ export class RoomsGateway {
         return;
       }
 
-      const room = await this.roomService.findOne(data.roomId);
-      if (!room) {
-        client.emit('error', WS_ERRORS.ROOM_NOT_FOUND);
+      if (!this.isMember(client, data.roomId)) {
+        client.emit('error', WS_ERRORS.NOT_IN_ROOM);
         return;
       }
       const newHighlight = await this.roomService.createHighlight(data);
@@ -143,9 +149,8 @@ export class RoomsGateway {
     }
 
     try {
-      const room = await this.roomService.findOne(data.roomId);
-      if (!room) {
-        client.emit('error', WS_ERRORS.ROOM_NOT_FOUND);
+      if (!this.isMember(client, data.roomId)) {
+        client.emit('error', WS_ERRORS.NOT_IN_ROOM);
         return;
       }
 
