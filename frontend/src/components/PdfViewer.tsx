@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react';
-import { Viewer, Worker } from '@react-pdf-viewer/core';
+import { Viewer, Worker, type PdfJs } from '@react-pdf-viewer/core';
 import { defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
 import { highlightPlugin, RenderHighlightsProps } from '@react-pdf-viewer/highlight';
 import { Socket } from 'socket.io-client';
@@ -31,6 +31,12 @@ function isSingleWord(text: string): boolean {
 
 // Must match MaxLength on SendHighlightDto.content in the backend
 const MAX_CONTENT_LENGTH = 1000;
+
+// pdf.js <= 4.1.392 can run code embedded in a malicious PDF's fonts when
+// eval is allowed (CVE-2024-4367). The option is missing from the
+// viewer's types but is passed straight to pdfjs getDocument.
+const disableEval = (params: PdfJs.GetDocumentParams): PdfJs.GetDocumentParams =>
+  ({ ...params, isEvalSupported: false }) as PdfJs.GetDocumentParams;
 
 export default function PdfViewer({ fileUrl, roomId, socket, initialHighlights, lang = 'es' }: { fileUrl: string; roomId: string; socket: Socket | null; initialHighlights: Highlight[]; lang?: 'es' | 'en' }) {
   const [highlights, setHighlights] = useState<Highlight[]>(initialHighlights || []);
@@ -152,6 +158,7 @@ export default function PdfViewer({ fileUrl, roomId, socket, initialHighlights, 
       <Worker workerUrl="https://unpkg.com/pdfjs-dist@3.4.120/build/pdf.worker.min.js">
         <Viewer
           fileUrl={fileUrl}
+          transformGetDocumentParams={disableEval}
           plugins={[defaultLayoutPluginInstance, highlightPluginInstance]}
         />
       </Worker>
