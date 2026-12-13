@@ -38,7 +38,10 @@ const MAX_CONTENT_LENGTH = 1000;
 const disableEval = (params: PdfJs.GetDocumentParams): PdfJs.GetDocumentParams =>
   ({ ...params, isEvalSupported: false }) as PdfJs.GetDocumentParams;
 
-export default function PdfViewer({ fileUrl, roomId, socket, initialHighlights, lang = 'es' }: { fileUrl: string; roomId: string; socket: Socket | null; initialHighlights: Highlight[]; lang?: 'es' | 'en' }) {
+// Must match MAX_HIGHLIGHT_AREAS (ArrayMaxSize on coords) in the backend
+const MAX_HIGHLIGHT_AREAS = 200;
+
+export default function PdfViewer({ fileUrl, roomId, socket, initialHighlights, lang = 'es', onError }: { fileUrl: string; roomId: string; socket: Socket | null; initialHighlights: Highlight[]; lang?: 'es' | 'en'; onError?: (code: string) => void }) {
   const [highlights, setHighlights] = useState<Highlight[]>(initialHighlights || []);
   const [duplicateWord, setDuplicateWord] = useState<string | null>(null);
   const t = uiCopy[lang];
@@ -94,7 +97,25 @@ export default function PdfViewer({ fileUrl, roomId, socket, initialHighlights, 
       const pageIndex = props.highlightAreas[0]?.pageIndex ?? 0;
       const singleWord = isSingleWord(props.selectedText);
 
+      // socket is null until the room is joined (and while reconnecting);
+      // say so instead of silently dropping the action.
+      const canSend = (): boolean => {
+        if (!socket) {
+          onError?.('OFFLINE');
+          return false;
+        }
+        if (props.highlightAreas.length > MAX_HIGHLIGHT_AREAS) {
+          onError?.('SELECTION_TOO_LARGE');
+          return false;
+        }
+        return true;
+      };
+
       const handleUnderline = () => {
+        if (!canSend()) {
+          props.toggle();
+          return;
+        }
         // The server echoes the saved highlight to the whole room (sender
         // included) via receivedHighlight, so it is not added locally here.
         socket?.emit('sendHighlight', {
@@ -118,6 +139,10 @@ export default function PdfViewer({ fileUrl, roomId, socket, initialHighlights, 
           return;
         }
 
+        if (!canSend()) {
+          props.toggle();
+          return;
+        }
         // Rendered when the server echoes it back via newGlossaryEntry
         socket?.emit('addWord', { roomId, term: word, page: pageIndex, coords: props.highlightAreas });
         props.toggle();
