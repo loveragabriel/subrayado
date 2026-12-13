@@ -16,7 +16,7 @@ function ensureConfigured() {
 
 export const cloudinaryStorage = new CloudinaryStorage({
   cloudinary: cloudinary,
-  params: async (_req, file) => {
+  params: (_req, file) => {
     ensureConfigured();
     const isEpub = file.originalname.toLowerCase().endsWith('.epub');
     return {

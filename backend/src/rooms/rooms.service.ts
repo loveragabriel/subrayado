@@ -51,7 +51,7 @@ export class RoomsService {
     const todayStr = new Date().toLocaleDateString('en-CA');
 
     if (createRoomDto.startDate) {
-      const startStr = (createRoomDto.startDate as string).slice(0, 10);
+      const startStr = createRoomDto.startDate.slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(startStr)) {
         throw new BadRequestException(REST_ERRORS.INVALID_START_DATE);
       }
@@ -60,7 +60,7 @@ export class RoomsService {
       }
 
       if (createRoomDto.endDate) {
-        const endStr = (createRoomDto.endDate as string).slice(0, 10);
+        const endStr = createRoomDto.endDate.slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(endStr)) {
           throw new BadRequestException(REST_ERRORS.INVALID_END_DATE);
         }
@@ -82,9 +82,7 @@ export class RoomsService {
         startDate: createRoomDto.startDate
           ? new Date(createRoomDto.startDate)
           : null,
-        endDate: createRoomDto.endDate
-          ? new Date(createRoomDto.endDate as string)
-          : null,
+        endDate: createRoomDto.endDate ? new Date(createRoomDto.endDate) : null,
       },
     });
 
