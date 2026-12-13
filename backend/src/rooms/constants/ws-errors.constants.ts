@@ -16,5 +16,9 @@ export const WS_ERRORS = {
     code: 'RATE_LIMIT_EXCEEDED',
     message: 'Has superado el límite de requests permitidos',
   },
+  INVALID_PAYLOAD: {
+    code: 'INVALID_PAYLOAD',
+    message: 'Los datos enviados no son válidos',
+  },
   INTERNAL_ERROR: { code: 'INTERNAL_ERROR', message: 'Internal server error' },
 };

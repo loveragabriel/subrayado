@@ -4,7 +4,9 @@ import {
   MessageBody,
   ConnectedSocket,
   WebSocketServer,
+  WsException,
 } from '@nestjs/websockets';
+import { UseFilters, UsePipes, ValidationPipe } from '@nestjs/common';
 
 import { Server } from 'socket.io';
 import { RoomsService } from './rooms.service';
@@ -13,6 +15,18 @@ import { AddWordDto } from './dto/add-word.dto';
 import { WS_ERRORS } from './constants/ws-errors.constants';
 import type { RoomSocket } from './types/socket.types';
 import { Logger } from '@nestjs/common/services/logger.service';
+import { WsErrorFilter } from './filters/ws-error.filter';
+
+// The global ValidationPipe from main.ts does not run on gateways
+@UsePipes(
+  new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+    exceptionFactory: () => new WsException(WS_ERRORS.INVALID_PAYLOAD),
+  }),
+)
+@UseFilters(new WsErrorFilter())
 @WebSocketGateway({
   cors: { origin: process.env.ALLOWED_ORIGIN },
 })
@@ -49,6 +63,11 @@ export class RoomsGateway {
     @MessageBody() roomId: string,
     @ConnectedSocket() client: RoomSocket,
   ) {
+    // ValidationPipe skips primitive bodies, so check the room id by hand
+    if (typeof roomId !== 'string' || roomId.length === 0) {
+      client.emit('error', WS_ERRORS.INVALID_PAYLOAD);
+      return;
+    }
     try {
       const room = await this.roomService.findOneWithToken(roomId);
       if (!room) {
