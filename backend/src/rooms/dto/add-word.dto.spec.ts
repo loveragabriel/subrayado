@@ -1,5 +1,6 @@
 import { validate, ValidationError } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
+import { MAX_HIGHLIGHT_AREAS } from './highlight-area.dto';
 import { AddWordDto } from './add-word.dto';
 
 const validCoord = { pageIndex: 0, left: 10, top: 20, width: 30, height: 5 };
@@ -83,5 +84,15 @@ describe('AddWordDto', () => {
   it('fails when a coord has height over 100', async () => {
     const e = await errors(make({ coords: [{ ...validCoord, height: 200 }] }));
     expect(e.length).toBeGreaterThan(0);
+  });
+  it('fails when coords has more than MAX_HIGHLIGHT_AREAS entries', async () => {
+    const coords = Array(MAX_HIGHLIGHT_AREAS + 1).fill(validCoord);
+    const e = await errors(make({ coords }));
+    expect(e.length).toBeGreaterThan(0);
+  });
+
+  it('passes when coords has exactly MAX_HIGHLIGHT_AREAS entries', async () => {
+    const coords = Array(MAX_HIGHLIGHT_AREAS).fill(validCoord);
+    expect(await errors(make({ coords }))).toHaveLength(0);
   });
 });
