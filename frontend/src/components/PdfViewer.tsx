@@ -29,6 +29,9 @@ function isSingleWord(text: string): boolean {
   return /^\S+$/.test(text.trim())
 }
 
+// Must match MaxLength on SendHighlightDto.content in the backend
+const MAX_CONTENT_LENGTH = 1000;
+
 export default function PdfViewer({ fileUrl, roomId, socket, initialHighlights, lang = 'es' }: { fileUrl: string; roomId: string; socket: Socket | null; initialHighlights: Highlight[]; lang?: 'es' | 'en' }) {
   const [highlights, setHighlights] = useState<Highlight[]>(initialHighlights || []);
   const [duplicateWord, setDuplicateWord] = useState<string | null>(null);
@@ -86,14 +89,14 @@ export default function PdfViewer({ fileUrl, roomId, socket, initialHighlights, 
       const singleWord = isSingleWord(props.selectedText);
 
       const handleUnderline = () => {
-        const highlightData = {
+        // The server echoes the saved highlight to the whole room (sender
+        // included) via receivedHighlight, so it is not added locally here.
+        socket?.emit('sendHighlight', {
           roomId,
           page: pageIndex,
           coords: props.highlightAreas,
-          content: props.selectedText,
-        };
-        socket?.emit('sendHighlight', highlightData);
-        setHighlights((current) => [...current, highlightData as unknown as Highlight]);
+          content: props.selectedText.slice(0, MAX_CONTENT_LENGTH),
+        });
         props.toggle();
       };
 
@@ -109,16 +112,8 @@ export default function PdfViewer({ fileUrl, roomId, socket, initialHighlights, 
           return;
         }
 
-        const glossaryData = {
-          roomId,
-          page: pageIndex,
-          coords: props.highlightAreas,
-          content: word,
-          type: 'glossary',
-        };
+        // Rendered when the server echoes it back via newGlossaryEntry
         socket?.emit('addWord', { roomId, term: word, page: pageIndex, coords: props.highlightAreas });
-        // Optimistic update — show blue overlay immediately
-        setHighlights((current) => [...current, glossaryData as unknown as Highlight]);
         props.toggle();
       };
 
