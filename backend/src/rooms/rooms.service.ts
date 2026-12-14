@@ -35,6 +35,9 @@ export function generatePin(): string {
   return pin;
 }
 
+/** Underlines sent when a room loads; the newest ones win */
+export const MAX_LOADED_UNDERLINES = 500;
+
 @Injectable()
 export class RoomsService {
   constructor(
@@ -159,9 +162,8 @@ export class RoomsService {
     });
   }
 
-  async findByPin(
-    pin: string,
-  ): Promise<(Omit<Room, 'adminToken'> & { highlights: any[] }) | null> {
+  async findByPin(pin: string): Promise<Omit<Room, 'adminToken'> | null> {
+    // Joining only needs the room id: highlights load later with the room
     return this.prisma.room.findUnique({
       where: {
         accessPin: pin.toUpperCase(),
@@ -178,16 +180,12 @@ export class RoomsService {
         verified: true,
         createdAt: true,
         updatedAt: true,
-        highlights: {
-          take: 500,
-          orderBy: { createdAt: 'asc' },
-        },
       },
     });
   }
 
   async findOne(id: string) {
-    return this.prisma.room.findUnique({
+    const room = await this.prisma.room.findUnique({
       where: { id },
       select: {
         id: true,
@@ -201,14 +199,33 @@ export class RoomsService {
         endDate: true,
         coordinatorEmail: true,
         verified: true,
-        highlights: {
-          take: 500,
-          orderBy: { createdAt: 'asc' },
-        },
         members: true,
         glossaries: true,
       },
     });
+    if (!room) return null;
+    return { ...room, highlights: await this.findRoomHighlights(id) };
+  }
+
+  /**
+   * The newest MAX_LOADED_UNDERLINES underlines plus every glossary word, in
+   * the order they were created. The cap used to keep the oldest 500, so in a
+   * busy room new highlights vanished on reload; glossary words are never
+   * capped so the glossary and its duplicate check stay complete.
+   */
+  private async findRoomHighlights(roomId: string) {
+    const [underlines, glossary] = await Promise.all([
+      this.prisma.highlight.findMany({
+        where: { roomId, type: { not: 'glossary' } },
+        // id is autoincrement: insertion order without createdAt ties
+        orderBy: { id: 'desc' },
+        take: MAX_LOADED_UNDERLINES,
+      }),
+      this.prisma.highlight.findMany({
+        where: { roomId, type: 'glossary' },
+      }),
+    ]);
+    return [...underlines, ...glossary].sort((a, b) => a.id - b.id);
   }
 
   async findOneWithToken(id: string) {
