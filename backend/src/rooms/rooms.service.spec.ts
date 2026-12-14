@@ -119,16 +119,39 @@ describe('RoomsService room loading', () => {
     expect(prisma.highlight.findMany).not.toHaveBeenCalled();
   });
 
-  it('does not load highlights when looking a room up by PIN', async () => {
-    prisma.room.findUnique.mockResolvedValue(ROOM);
+  it('returns only the room id when looking a room up by PIN', async () => {
+    prisma.room.findUnique.mockResolvedValue({ id: 'room-1' });
 
-    await service.findByPin('abcd1234');
+    const room = await service.findByPin('abcd1234');
+
+    expect(room).toEqual({ id: 'room-1' });
+    expect(prisma.room.findUnique).toHaveBeenCalledWith({
+      where: { accessPin: 'ABCD1234' },
+      select: { id: true },
+    });
+    expect(prisma.highlight.findMany).not.toHaveBeenCalled();
+  });
+
+  it('selects only the public room fields', async () => {
+    prisma.room.findUnique.mockResolvedValue(ROOM);
+    prisma.highlight.findMany.mockResolvedValue([]);
+
+    await service.findOne('room-1');
 
     const [args] = prisma.room.findUnique.mock.calls[0] as [
-      { where: unknown; select: Record<string, unknown> },
+      { select: Record<string, unknown> },
     ];
-    expect(args.where).toEqual({ accessPin: 'ABCD1234' });
-    expect(args.select.highlights).toBeUndefined();
-    expect(prisma.highlight.findMany).not.toHaveBeenCalled();
+    expect(Object.keys(args.select).sort()).toEqual(
+      ['accessPin', 'bookUrl', 'endDate', 'id', 'startDate', 'title'].sort(),
+    );
+    for (const hidden of [
+      'coordinatorEmail',
+      'adminToken',
+      'bookPublicId',
+      'members',
+      'glossaries',
+    ]) {
+      expect(args.select).not.toHaveProperty(hidden);
+    }
   });
 });
