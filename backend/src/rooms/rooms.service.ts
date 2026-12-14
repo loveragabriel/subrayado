@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { CreateRoomDto } from './dto/create-room.dto';
@@ -10,6 +11,8 @@ import { Prisma, Room } from '@prisma/client';
 import { REST_ERRORS } from './constants/rest-errors.constants';
 import { MailService } from 'src/email/mail.service';
 import { ConfigService } from '@nestjs/config/dist/config.service';
+import { BookStorage } from './upload/book-storage.service';
+import { detectBookKind } from './upload/book-file';
 
 const PIN_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'; // 36 chars
 const PIN_LENGTH = 8;
@@ -35,6 +38,9 @@ export function generatePin(): string {
   return pin;
 }
 
+/** Pause before the single retry of the activation email */
+export const MAIL_RETRY_DELAY_MS = 1000;
+
 /** Underlines sent when a room loads; the newest ones win */
 export const MAX_LOADED_UNDERLINES = 500;
 
@@ -54,6 +60,7 @@ export class RoomsService {
     private prisma: PrismaService,
     private mailService: MailService,
     private config: ConfigService,
+    private bookStorage: BookStorage,
   ) {}
 
   async create(
@@ -85,40 +92,80 @@ export class RoomsService {
       throw new BadRequestException(REST_ERRORS.END_DATE_WITHOUT_START);
     }
 
-    const room = await this.prisma.room.create({
-      data: {
-        title: createRoomDto.title,
-        bookUrl: file.path,
-        bookPublicId: file.filename,
-        accessPin: generatePin(),
-        adminToken: randomBytes(32).toString('hex'),
-        startDate: createRoomDto.startDate
-          ? new Date(createRoomDto.startDate)
-          : null,
-        endDate: createRoomDto.endDate ? new Date(createRoomDto.endDate) : null,
-      },
-    });
+    // Only now, with the form valid, look at the file and upload it
+    const kind = await detectBookKind(file.path);
+    if (!kind) {
+      throw new BadRequestException(REST_ERRORS.INVALID_FILE_CONTENT);
+    }
+    const book = await this.bookStorage.upload(file.path, kind);
 
     const token = randomBytes(32).toString('hex');
-    const expireAt = new Date(Date.now() + 15 * 60 * 1000); // 15 min from now
-
-    await this.prisma.magicToken.create({
-      data: {
-        email: createRoomDto.coordinatorEmail,
-        token,
-        roomId: room.id,
-        expiresAt: expireAt,
-      },
-    });
+    let roomId: string;
+    try {
+      // Room and activation token together: never one without the other
+      const room = await this.prisma.room.create({
+        data: {
+          title: createRoomDto.title,
+          bookUrl: book.url,
+          bookPublicId: book.publicId,
+          accessPin: generatePin(),
+          adminToken: randomBytes(32).toString('hex'),
+          startDate: createRoomDto.startDate
+            ? new Date(createRoomDto.startDate)
+            : null,
+          endDate: createRoomDto.endDate
+            ? new Date(createRoomDto.endDate)
+            : null,
+          magicToken: {
+            create: {
+              email: createRoomDto.coordinatorEmail,
+              token,
+              expiresAt: new Date(Date.now() + 15 * 60 * 1000), // 15 min
+            },
+          },
+        },
+        select: { id: true },
+      });
+      roomId = room.id;
+    } catch (error) {
+      await this.bookStorage.remove(book.publicId, kind);
+      throw error;
+    }
 
     const verifyUrl = `${this.config.getOrThrow<string>('FRONTEND_URL')}/activate?token=${token}`;
-    await this.mailService.sendMagicLinkEmail({
-      email: createRoomDto.coordinatorEmail,
-      verifyUrl,
-      lang: createRoomDto.lang,
-    });
+    try {
+      await this.sendWithRetry(() =>
+        this.mailService.sendMagicLinkEmail({
+          email: createRoomDto.coordinatorEmail,
+          verifyUrl,
+          lang: createRoomDto.lang,
+        }),
+      );
+    } catch {
+      // Without the email nobody can activate the room: undo it all so the
+      // coordinator can simply try again
+      await this.prisma.$transaction([
+        this.prisma.magicToken.deleteMany({ where: { roomId } }),
+        this.prisma.room.delete({ where: { id: roomId } }),
+      ]);
+      await this.bookStorage.remove(book.publicId, kind);
+      throw new ServiceUnavailableException(REST_ERRORS.EMAIL_SEND_FAILED);
+    }
 
     return { message: 'email_sent', email: createRoomDto.coordinatorEmail };
+  }
+
+  /** One retry after a short pause: SendGrid failures are often transient */
+  private async sendWithRetry(send: () => Promise<void>): Promise<void> {
+    try {
+      await send();
+    } catch {
+      const delay = Number(
+        this.config.get('MAIL_RETRY_DELAY_MS') ?? MAIL_RETRY_DELAY_MS,
+      );
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      await send();
+    }
   }
 
   async verifyMagicToken(

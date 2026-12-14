@@ -5,13 +5,15 @@ import {
   Body,
   Param,
   NotFoundException,
+  BadRequestException,
   UseInterceptors,
   UploadedFile,
   Query,
 } from '@nestjs/common';
 import { RoomsService } from './rooms.service';
 import { FileInterceptor } from '@nestjs/platform-express/multer/interceptors/file.interceptor';
-import { cloudinaryStorage } from 'src/config/cloudinary/config';
+import { bookUploadOptions } from './upload/book-file';
+import { CleanupUploadInterceptor } from './upload/cleanup-upload.interceptor';
 import { Throttle } from '@nestjs/throttler';
 import { CreateRoomDto } from './dto/create-room.dto';
 import { REST_ERRORS } from './constants/rest-errors.constants';
@@ -26,24 +28,17 @@ export class RoomsController {
       limit: parseInt(process.env.THROTTLE_ROOMS_LIMIT ?? '5', 10),
     },
   })
+  // FileInterceptor first, so the cleanup interceptor sees the temporary file
   @UseInterceptors(
-    FileInterceptor('file', {
-      storage: cloudinaryStorage,
-      limits: { fileSize: 50 * 1024 * 1024 }, // 50 MB
-      fileFilter: (_req, file, callback) => {
-        if (!file.originalname.match(/\.(pdf|epub)$/i)) {
-          return callback(new Error(REST_ERRORS.INVALID_FILE_FORMAT), false);
-        }
-        callback(null, true);
-      },
-    }),
+    FileInterceptor('file', bookUploadOptions),
+    CleanupUploadInterceptor,
   )
   async create(
     @UploadedFile() file: Express.Multer.File,
     @Body() body: CreateRoomDto,
   ) {
     if (!file) {
-      throw new NotFoundException(REST_ERRORS.MISSING_FILE);
+      throw new BadRequestException(REST_ERRORS.MISSING_FILE);
     }
     return this.roomsService.create(body, file);
   }
