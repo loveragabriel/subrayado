@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { formatWait, retryAfterSeconds, useCountdown } from '@/lib/rateLimit'
 
 const copy = {
   es: {
@@ -8,7 +9,7 @@ const copy = {
     joinBtn: 'Entrar a la Sala',
     errPinLength: 'El PIN debe tener 8 caracteres.',
     errNotFound: 'PIN inválido o sala inexistente.',
-    errRateLimited: 'Demasiados intentos. Esperá un minuto y volvé a probar.',
+    errRateLimited: (wait: string) => `Demasiados intentos. Podés volver a probar en ${wait}.`,
     errNetwork: 'No se pudo conectar con el servidor. Intentá de nuevo.',
   },
   en: {
@@ -17,7 +18,7 @@ const copy = {
     joinBtn: 'Enter Room',
     errPinLength: 'PIN must be 8 characters.',
     errNotFound: 'Invalid PIN or room not found.',
-    errRateLimited: 'Too many attempts. Wait a minute and try again.',
+    errRateLimited: (wait: string) => `Too many attempts. You can try again in ${wait}.`,
     errNetwork: 'Could not reach the server. Please try again.',
   },
 }
@@ -30,6 +31,7 @@ interface Props {
 export default function JoinRoomCard({ lang, onJoin }: Props) {
   const [pin, setPin] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const wait = useCountdown()
   const t = copy[lang]
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -44,7 +46,7 @@ export default function JoinRoomCard({ lang, onJoin }: Props) {
       return setError(t.errNetwork)
     }
     // A 429 used to read as "invalid PIN", which sends people retyping it
-    if (response.status === 429) return setError(t.errRateLimited)
+    if (response.status === 429) return wait.start(retryAfterSeconds(response))
     if (response.status === 404) return setError(t.errNotFound)
     if (!response.ok) return setError(t.errNetwork)
     const room = await response.json()
@@ -67,12 +69,15 @@ export default function JoinRoomCard({ lang, onJoin }: Props) {
           className="w-full border p-3 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-center font-mono text-xl uppercase text-black"
           onChange={(e) => { setError(null); setPin(e.target.value) }}
         />
-        {error && (
+        {(error || wait.seconds > 0) && (
           <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-            {error}
+            {wait.seconds > 0 ? t.errRateLimited(formatWait(wait.seconds, lang)) : error}
           </p>
         )}
-        <button className="w-full bg-emerald-600 text-white py-3 rounded-lg font-bold hover:bg-emerald-700 transition">
+        <button
+          disabled={wait.seconds > 0}
+          className="w-full bg-emerald-600 text-white py-3 rounded-lg font-bold hover:bg-emerald-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+        >
           {t.joinBtn}
         </button>
       </form>

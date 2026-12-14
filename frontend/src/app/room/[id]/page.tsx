@@ -7,6 +7,7 @@ import '@react-pdf-viewer/default-layout/lib/styles/index.css'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { Highlight } from '@/types/highlights'
+import { formatWait, retryAfterSeconds, useCountdown } from '@/lib/rateLimit'
 import GlossarySidebar from '@/components/GlossarySidebar'
 import SummaryPanel from '@/components/SummaryPanel'
 import MobileWarningModal from '@/components/MobileWarningModal'
@@ -42,6 +43,7 @@ const roomCopy = {
     summaryBtn: 'Generar resumen',
     retry: 'Reintentar',
     home: 'Volver al inicio',
+    readyAgain: 'Ya podés volver a intentar.',
     loadError: {
       not_found: {
         title: 'Sala no encontrada',
@@ -49,7 +51,7 @@ const roomCopy = {
       },
       rate_limited: {
         title: 'Demasiadas solicitudes',
-        body: 'Hiciste muchos pedidos en poco tiempo. Esperá un minuto y volvé a intentar.',
+        body: 'Hiciste muchos pedidos en poco tiempo. Podés volver a intentar en {wait}.',
       },
       server: {
         title: 'No se pudo cargar la sala',
@@ -70,6 +72,7 @@ const roomCopy = {
     summaryBtn: 'Generate summary',
     retry: 'Retry',
     home: 'Back to home',
+    readyAgain: 'You can try again now.',
     loadError: {
       not_found: {
         title: 'Room not found',
@@ -77,7 +80,7 @@ const roomCopy = {
       },
       rate_limited: {
         title: 'Too many requests',
-        body: 'You made many requests in a short time. Wait a minute and try again.',
+        body: 'You made many requests in a short time. You can try again in {wait}.',
       },
       server: {
         title: 'Could not load the room',
@@ -116,6 +119,7 @@ export default function RoomPage() {
   const [retryKey, setRetryKey] = useState(0)
   const [loadError, setLoadError] = useState<LoadError | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const { seconds: waitSeconds, start: startWait } = useCountdown()
 
   const showError = useCallback((code: string) => setToast({ code, id: Date.now() }), [])
   const closeToast = useCallback(() => setToast(null), [])
@@ -136,6 +140,7 @@ export default function RoomPage() {
         const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/rooms/${params.id}`)
         if (cancelled) return
         if (!response.ok) {
+          if (response.status === 429) startWait(retryAfterSeconds(response))
           setLoadError(
             response.status === 404 ? 'not_found' : response.status === 429 ? 'rate_limited' : 'server'
           )
@@ -154,7 +159,7 @@ export default function RoomPage() {
     return () => {
       cancelled = true
     }
-  }, [params.id, reloadKey])
+  }, [params.id, reloadKey, startWait])
 
   const reloadRoom = () => {
     setLoadError(null)
@@ -240,15 +245,18 @@ export default function RoomPage() {
       <main className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
         <div role="alert" className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-200 p-8 text-center">
           <h1 className="text-xl font-bold text-slate-900 mb-2">{copy.title}</h1>
-          <p className="text-slate-600 mb-6">{copy.body}</p>
+          <p className="text-slate-600 mb-6">{loadError === 'rate_limited' && waitSeconds === 0
+              ? t.readyAgain
+              : copy.body.replace('{wait}', formatWait(waitSeconds, lang))}</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             {/* Retrying cannot make a missing room appear */}
             {loadError !== 'not_found' && (
               <button
                 onClick={reloadRoom}
-                className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-semibold transition-colors"
+                disabled={waitSeconds > 0}
+                className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {t.retry}
+                {waitSeconds > 0 ? `${t.retry} (${waitSeconds})` : t.retry}
               </button>
             )}
             <Link
