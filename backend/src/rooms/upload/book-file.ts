@@ -13,6 +13,7 @@ export const MAX_BOOK_SIZE = 50 * 1024 * 1024; // 50 MB
 
 /** Bytes read to recognise a file: enough for the PDF header and the ePub mimetype entry */
 const SNIFF_BYTES = 4096;
+const PDF_HEADER_WINDOW = 1024;
 const ZIP_SIGNATURE = Buffer.from([0x50, 0x4b, 0x03, 0x04]); // "PK\x03\x04"
 
 /**
@@ -40,7 +41,7 @@ export const bookUploadOptions: MulterOptions = {
 
 /**
  * What the file really is, from its first bytes, regardless of its name:
- * a PDF starts with "%PDF-"; an ePub is a ZIP archive that declares
+ * a PDF has "%PDF-" within its first 1024 bytes; an ePub is a ZIP archive that declares
  * "application/epub+zip" in its mimetype entry, which the format places
  * at the start of the archive.
  */
@@ -51,7 +52,11 @@ export async function detectBookKind(path: string): Promise<BookKind | null> {
     const { bytesRead } = await handle.read(buffer, 0, SNIFF_BYTES, 0);
     const head = buffer.subarray(0, bytesRead);
 
-    if (head.subarray(0, 5).toString('latin1') === '%PDF-') return 'pdf';
+    // PDF readers (pdf.js included) accept the header anywhere in the first
+    // 1024 bytes, and some generators put bytes before it
+    if (head.subarray(0, PDF_HEADER_WINDOW).includes('%PDF-', 0, 'latin1')) {
+      return 'pdf';
+    }
     if (
       head.subarray(0, 4).equals(ZIP_SIGNATURE) &&
       head.includes('application/epub+zip', 0, 'latin1')

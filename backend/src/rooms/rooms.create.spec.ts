@@ -242,6 +242,27 @@ describe('POST /rooms', () => {
     expect(storage.remove).toHaveBeenCalledWith('subrayado_books/abc', 'pdf');
   });
 
+  it('still removes the upload and answers 503 when the undo fails', async () => {
+    mail.sendMagicLinkEmail.mockRejectedValue(new Error('SendGrid down'));
+    prisma.$transaction.mockRejectedValue(new Error('database down'));
+
+    const res = await create({ content: PDF, name: 'libro.pdf' });
+
+    expect(res.status).toBe(503);
+    expect(messageOf(res)).toBe(REST_ERRORS.EMAIL_SEND_FAILED);
+    expect(storage.remove).toHaveBeenCalledWith('subrayado_books/abc', 'pdf');
+  });
+
+  it('accepts a PDF whose header comes after a few leading bytes', async () => {
+    const res = await create({
+      content: Buffer.concat([Buffer.from('\r\n\x00junk'), PDF]),
+      name: 'libro.pdf',
+    });
+
+    expect(res.status).toBe(201);
+    expect(storage.upload).toHaveBeenCalledWith(expect.any(String), 'pdf');
+  });
+
   it('removes the upload when saving the room fails', async () => {
     prisma.room.create.mockRejectedValue(new Error('database down'));
 

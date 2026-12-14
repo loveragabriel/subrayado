@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -56,6 +57,8 @@ export const PUBLIC_ROOM_FIELDS = {
 
 @Injectable()
 export class RoomsService {
+  private readonly logger = new Logger(RoomsService.name);
+
   constructor(
     private prisma: PrismaService,
     private mailService: MailService,
@@ -144,10 +147,16 @@ export class RoomsService {
     } catch {
       // Without the email nobody can activate the room: undo it all so the
       // coordinator can simply try again
-      await this.prisma.$transaction([
-        this.prisma.magicToken.deleteMany({ where: { roomId } }),
-        this.prisma.room.delete({ where: { id: roomId } }),
-      ]);
+      try {
+        await this.prisma.$transaction([
+          this.prisma.magicToken.deleteMany({ where: { roomId } }),
+          this.prisma.room.delete({ where: { id: roomId } }),
+        ]);
+      } catch (error) {
+        // Keep going: the upload must still go and the client still needs
+        // the real reason, not this secondary failure
+        this.logger.error(`Could not undo room ${roomId}`, error);
+      }
       await this.bookStorage.remove(book.publicId, kind);
       throw new ServiceUnavailableException(REST_ERRORS.EMAIL_SEND_FAILED);
     }
