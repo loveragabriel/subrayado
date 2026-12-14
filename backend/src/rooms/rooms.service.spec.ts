@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { RoomsService, generatePin } from './rooms.service';
+import {
+  MAX_LOADED_UNDERLINES,
+  RoomsService,
+  generatePin,
+} from './rooms.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { MailService } from 'src/email/mail.service';
 import { ConfigService } from '@nestjs/config';
@@ -47,5 +51,84 @@ describe('generatePin', () => {
     for (let i = 0; i < 200; i++) {
       expect(generatePin()).toMatch(allowed);
     }
+  });
+});
+
+describe('RoomsService room loading', () => {
+  const ROOM = { id: 'room-1', title: 'Libro' };
+  let service: RoomsService;
+  let prisma: {
+    room: { findUnique: jest.Mock };
+    highlight: { findMany: jest.Mock };
+  };
+
+  const underline = (id: number) => ({
+    id,
+    type: 'underline',
+    roomId: 'room-1',
+  });
+  const word = (id: number) => ({ id, type: 'glossary', roomId: 'room-1' });
+
+  beforeEach(async () => {
+    prisma = {
+      room: { findUnique: jest.fn() },
+      highlight: { findMany: jest.fn() },
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        RoomsService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: MailService, useValue: {} },
+        { provide: ConfigService, useValue: {} },
+      ],
+    }).compile();
+    service = module.get<RoomsService>(RoomsService);
+  });
+
+  it('asks for the newest underlines, capped, and every glossary word', async () => {
+    prisma.room.findUnique.mockResolvedValue(ROOM);
+    prisma.highlight.findMany.mockResolvedValue([]);
+
+    await service.findOne('room-1');
+
+    expect(prisma.highlight.findMany).toHaveBeenCalledWith({
+      where: { roomId: 'room-1', type: { not: 'glossary' } },
+      orderBy: { id: 'desc' },
+      take: MAX_LOADED_UNDERLINES,
+    });
+    expect(prisma.highlight.findMany).toHaveBeenCalledWith({
+      where: { roomId: 'room-1', type: 'glossary' },
+    });
+  });
+
+  it('returns underlines and glossary words merged in creation order', async () => {
+    prisma.room.findUnique.mockResolvedValue(ROOM);
+    prisma.highlight.findMany
+      .mockResolvedValueOnce([underline(9), underline(7), underline(4)]) // newest first
+      .mockResolvedValueOnce([word(2), word(8)]);
+
+    const room = await service.findOne('room-1');
+
+    expect(room?.highlights.map((h) => h.id)).toEqual([2, 4, 7, 8, 9]);
+  });
+
+  it('returns null without loading highlights when the room does not exist', async () => {
+    prisma.room.findUnique.mockResolvedValue(null);
+
+    expect(await service.findOne('missing')).toBeNull();
+    expect(prisma.highlight.findMany).not.toHaveBeenCalled();
+  });
+
+  it('does not load highlights when looking a room up by PIN', async () => {
+    prisma.room.findUnique.mockResolvedValue(ROOM);
+
+    await service.findByPin('abcd1234');
+
+    const [args] = prisma.room.findUnique.mock.calls[0] as [
+      { where: unknown; select: Record<string, unknown> },
+    ];
+    expect(args.where).toEqual({ accessPin: 'ABCD1234' });
+    expect(args.select.highlights).toBeUndefined();
+    expect(prisma.highlight.findMany).not.toHaveBeenCalled();
   });
 });
