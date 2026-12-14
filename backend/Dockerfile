@@ -1,38 +1,34 @@
-# - Builder -
-FROM node:18-alpine as builder
+# Node 24 is the active LTS (supported until April 2028); keep builder and
+# runner on the same image so Prisma's engines match at runtime.
 
-# Work directory
+# - Builder -
+FROM node:24-alpine AS builder
+
 WORKDIR /app
 
-# Copy package.json and prisma schema
+# Install exactly what the lockfile pins
 COPY package*.json ./
 COPY prisma ./prisma/
+RUN npm ci
 
-# Install dependencies
-RUN npm install
-
-# Cpy the rest of the application
 COPY . .
 
-# Generate Prisma client
 RUN npx prisma generate
 RUN npm run build
 
 # - Runner -
-FROM node:20-alpine as runner 
+FROM node:24-alpine AS runner
 
 WORKDIR /app
 
 ENV NODE_ENV=production
 
 COPY --from=builder /app/dist ./dist
+# Includes the prisma CLI, needed by "migrate deploy" at startup
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/prisma ./prisma
-RUN apk add --no-cache netcat-openbsd
 
-# Expose t-a port the app runs on
 EXPOSE 3000
 
-# Start the application with
 CMD ["sh", "-c", "npx prisma migrate deploy && npm run start:prod"]
