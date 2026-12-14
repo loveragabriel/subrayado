@@ -66,7 +66,12 @@ export class RoomsController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.roomsService.findOne(id);
+  async findOne(@Param('id') id: string) {
+    const room = await this.roomsService.findOne(id);
+    // Returning null made Nest answer 200 with an empty body
+    if (!room) {
+      throw new NotFoundException(REST_ERRORS.ROOM_ID_NOT_FOUND);
+    }
+    return room;
   }
 }
