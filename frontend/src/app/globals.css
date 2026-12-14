@@ -12,11 +12,10 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* The app has a single light design: a dark system theme used to turn pages
+   without their own background (like /activate) black. */
+:root {
+  color-scheme: light;
 }
 
 body {

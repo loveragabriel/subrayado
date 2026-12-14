@@ -1,50 +1,135 @@
 'use client'
-import { Suspense } from 'react'
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { formatWait, retryAfterSeconds, useCountdown } from '@/lib/rateLimit'
+
+type Failure =
+  | { kind: 'no_token' }
+  | { kind: 'rejected'; message: string }
+  | { kind: 'rate_limited' }
+  | { kind: 'network' }
+
+const failureTitle: Record<Failure['kind'], string> = {
+  no_token: 'Link incompleto',
+  rejected: 'No se pudo activar la sala',
+  rate_limited: 'Demasiados intentos',
+  network: 'Sin conexión',
+}
+
+function Card({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-200 p-8 text-center">
+      {children}
+    </div>
+  )
+}
 
 function ActivateContent() {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const token = searchParams.get('token')
-  const [fetchError, setFetchError] = useState<string | null>(null)
-  const error = token ? fetchError : 'Token no encontrado.'
+  const token = useSearchParams().get('token')
+  const [fetchFailure, setFetchFailure] = useState<Failure | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const { seconds: waitSeconds, start: startWait } = useCountdown()
+  const failure: Failure | null = token ? fetchFailure : { kind: 'no_token' }
 
   useEffect(() => {
     if (!token) return
+    let cancelled = false
 
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/rooms/verify?token=${token}`)
-      .then(async (res) => {
-        if (res.status === 429) throw new Error('Demasiados intentos. Esperá un minuto y recargá la página.')
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.message || 'Token inválido.')
-        localStorage.setItem(`adminToken:${data.roomId}`, data.adminToken)
-        router.replace(`/room/${data.roomId}`)
-      })
-      .catch((err: unknown) => {
-        setFetchError(err instanceof Error ? err.message : 'Error al verificar el token.')
-      })
-  }, [token, router])
+    const verify = async () => {
+      let res: Response
+      try {
+        res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/rooms/verify?token=${encodeURIComponent(token)}`)
+      } catch {
+        if (!cancelled) setFetchFailure({ kind: 'network' })
+        return
+      }
+      if (cancelled) return
+      if (res.status === 429) {
+        startWait(retryAfterSeconds(res))
+        setFetchFailure({ kind: 'rate_limited' })
+        return
+      }
+      const data = await res.json().catch(() => ({}))
+      if (cancelled) return
+      if (!res.ok) {
+        setFetchFailure({ kind: 'rejected', message: data.message || 'El link no es válido.' })
+        return
+      }
+      localStorage.setItem(`adminToken:${data.roomId}`, data.adminToken)
+      router.replace(`/room/${data.roomId}`)
+    }
+    verify()
+    return () => {
+      cancelled = true
+    }
+  }, [token, router, attempt, startWait])
 
-  if (error) {
+  if (!failure) {
     return (
-      <div className="text-center">
-        <p className="text-red-600 text-lg font-medium">{error}</p>
-        <Link href="/" className="mt-4 inline-block text-blue-600 underline">
-          Volver al inicio
-        </Link>
-      </div>
+      <Card>
+        <p className="text-slate-600 animate-pulse">Activando sala...</p>
+      </Card>
     )
   }
 
-  return <p className="text-slate-500 animate-pulse">Activando sala...</p>
+  const body = {
+    no_token: 'Al link de activación le falta una parte. Abrilo de nuevo desde el mail que te enviamos.',
+    rejected: failure.kind === 'rejected' ? failure.message : '',
+    rate_limited:
+      waitSeconds > 0
+        ? `Hubo muchos intentos en poco tiempo. Podés volver a intentar en ${formatWait(waitSeconds, 'es')}.`
+        : 'Ya podés volver a intentar.',
+    network: 'No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo.',
+  }[failure.kind]
+
+  // Retrying helps only when the problem is temporary
+  const canRetry = failure.kind === 'rate_limited' || failure.kind === 'network'
+
+  return (
+    <Card>
+      <div role="alert">
+        <h1 className="text-xl font-bold text-slate-900 mb-2">{failureTitle[failure.kind]}</h1>
+        <p className="text-slate-600 mb-6">{body}</p>
+      </div>
+      <div className="flex flex-col sm:flex-row gap-3 justify-center">
+        {canRetry && (
+          <button
+            onClick={() => {
+              setFetchFailure(null)
+              setAttempt((n) => n + 1)
+            }}
+            disabled={waitSeconds > 0}
+            className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {waitSeconds > 0 ? `Reintentar (${waitSeconds})` : 'Reintentar'}
+          </button>
+        )}
+        <Link
+          href="/"
+          className="border border-slate-300 hover:bg-slate-100 text-slate-700 px-4 py-2 rounded-lg font-semibold transition-colors"
+        >
+          Volver al inicio
+        </Link>
+      </div>
+    </Card>
+  )
 }
 
 export default function ActivatePage() {
   return (
-    <main className="min-h-screen flex items-center justify-center">
-      <Suspense fallback={<p className="text-slate-500">Cargando...</p>}>
+    <main className="min-h-screen bg-slate-100 flex flex-col items-center justify-center gap-8 p-6">
+      <Link href="/" className="text-4xl font-extrabold text-blue-700 tracking-tight">
+        Subrayado
+      </Link>
+      <Suspense
+        fallback={
+          <Card>
+            <p className="text-slate-600">Cargando...</p>
+          </Card>
+        }
+      >
         <ActivateContent />
       </Suspense>
     </main>
