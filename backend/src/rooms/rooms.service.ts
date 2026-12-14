@@ -38,6 +38,16 @@ export function generatePin(): string {
 /** Underlines sent when a room loads; the newest ones win */
 export const MAX_LOADED_UNDERLINES = 500;
 
+/** Room fields that anyone with the room link may see */
+export const PUBLIC_ROOM_FIELDS = {
+  id: true,
+  title: true,
+  accessPin: true,
+  bookUrl: true,
+  startDate: true,
+  endDate: true,
+} as const satisfies Prisma.RoomSelect;
+
 @Injectable()
 export class RoomsService {
   constructor(
@@ -162,46 +172,27 @@ export class RoomsService {
     });
   }
 
-  async findByPin(pin: string): Promise<Omit<Room, 'adminToken'> | null> {
-    // Joining only needs the room id: highlights load later with the room
+  /**
+   * Anyone with the PIN can call this, so it returns only what joining needs:
+   * the room id. The room itself loads afterwards through findOne.
+   */
+  async findByPin(pin: string): Promise<{ id: string } | null> {
     return this.prisma.room.findUnique({
-      where: {
-        accessPin: pin.toUpperCase(),
-      },
-      select: {
-        id: true,
-        title: true,
-        accessPin: true,
-        bookUrl: true,
-        bookPublicId: true,
-        startDate: true,
-        endDate: true,
-        coordinatorEmail: true,
-        verified: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+      where: { accessPin: pin.toUpperCase() },
+      select: { id: true },
     });
   }
 
+  /**
+   * Anyone with the room link can call this, so it returns only what the room
+   * page shows. Kept out on purpose: coordinatorEmail (personal data),
+   * bookPublicId (internal Cloudinary id), members, the glossaries table
+   * (glossary words already come in highlights) and bookkeeping fields.
+   */
   async findOne(id: string) {
     const room = await this.prisma.room.findUnique({
       where: { id },
-      select: {
-        id: true,
-        title: true,
-        accessPin: true,
-        bookUrl: true,
-        bookPublicId: true,
-        createdAt: true,
-        updatedAt: true,
-        startDate: true,
-        endDate: true,
-        coordinatorEmail: true,
-        verified: true,
-        members: true,
-        glossaries: true,
-      },
+      select: PUBLIC_ROOM_FIELDS,
     });
     if (!room) return null;
     return { ...room, highlights: await this.findRoomHighlights(id) };
