@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Subrayado** is a collaborative PDF reading app for book clubs. Users create rooms by uploading a PDF or ePub (stored on Cloudinary), share an **8-character PIN** with others, and see each other's highlights in real time via WebSockets. Highlights are persisted in PostgreSQL. Room creation requires email verification via a magic link (SendGrid).
+**Subrayado** is a collaborative PDF reading app for book clubs. Users create rooms by uploading a PDF or ePub (stored on Cloudinary), share an **8-character PIN** with others, and see each other's highlights in real time via WebSockets. Highlights are persisted in PostgreSQL. Room creation requires email verification via a magic link (Resend).
 
 ## Architecture
 
@@ -28,8 +28,9 @@ Two independent apps under one repo:
   - `dto/` — `CreateRoomDto` (title, coordinatorEmail, startDate?, endDate?, lang?), `SendHighlightDto`, `AddWordDto`, `HighlightAreaDto`
   - `constants/` — `rest-errors.constants.ts`, `ws-errors.constants.ts` (all error strings in Spanish)
 - `email/` — `MailModule` + `MailService`:
-  - Uses `@sendgrid/mail` via HTTPS (no SMTP)
-  - Initialized via `OnModuleInit` — calls `getOrThrow('SENDGRID_API_KEY')` and `getOrThrow('SENDGRID_FROM_EMAIL')` so app **fails at startup** if either var is missing
+  - Sends through Resend's HTTP API (`POST https://api.resend.com/emails`) with the built-in `fetch`; no SDK, no SMTP; 10 s timeout
+  - Initialized via `OnModuleInit` — calls `getOrThrow('RESEND_API_KEY')` and `getOrThrow('RESEND_FROM_EMAIL')` so app **fails at startup** if either var is missing
+  - A non-2xx answer from Resend is thrown as an error, so callers see a failed send
   - `sendMagicLinkEmail(dto: SendMagicLinkDto)` — bilingual (ES/EN via `dto.lang ?? 'es'`), 15-min expiry link
 - `config/cloudinary/config.ts` — Cloudinary + Multer storage; lazy-initialized (`ensureConfigured()` called on first upload to avoid race with `ConfigModule`); PDFs as `resource_type: image`, ePub as `resource_type: raw` in `subrayado_books/` folder
 - `prisma/` — `PrismaService` singleton wrapping `@prisma/client`
@@ -110,8 +111,8 @@ CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
 ALLOWED_ORIGIN=http://localhost:3001
 FRONTEND_URL=http://localhost:3001
-SENDGRID_API_KEY=your_sendgrid_api_key
-SENDGRID_FROM_EMAIL=your_verified_sender@email.com
+RESEND_API_KEY=your_resend_api_key
+RESEND_FROM_EMAIL=Subrayado <no-reply@your-domain.com>
 THROTTLE_TTL=60000
 THROTTLE_ROOMS_LIMIT=5
 THROTTLE_HIGHLIGHT_LIMIT=30
