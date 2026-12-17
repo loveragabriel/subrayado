@@ -67,29 +67,29 @@ export default function SummaryPanel({ highlights, lang, onClose }: Props) {
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/40 z-40 backdrop-blur-sm"
+        className="fixed inset-0 bg-ink/30 z-40 backdrop-blur-sm"
         aria-hidden="true"
       />
 
       {/* Panel */}
       <aside
-        className="fixed inset-y-0 right-0 w-full max-w-lg bg-white z-50 flex flex-col shadow-2xl"
+        className="fixed inset-y-0 right-0 w-full max-w-lg bg-sheet z-50 flex flex-col shadow-[var(--shadow-float)]"
         aria-label={t.title}
         role="dialog"
         aria-modal="true"
       >
         {/* Header */}
-        <div className="flex items-start justify-between px-6 py-5 border-b border-slate-100 bg-gradient-to-r from-blue-600 to-blue-700 text-white">
+        <div className="flex items-start justify-between px-6 py-5 border-b border-line-soft bg-paper text-ink">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <SparklesIcon />
-              <h2 className="font-bold text-lg leading-tight">{t.title}</h2>
+              <h2 className="font-serif font-medium text-xl leading-tight">{t.title}</h2>
             </div>
-            <p className="text-blue-100 text-xs">{t.subtitle}</p>
+            <p className="text-muted text-xs">{t.subtitle}</p>
           </div>
           <button
             onClick={onClose}
-            className="text-blue-200 hover:text-white transition rounded p-1 ml-4 mt-0.5"
+            className="text-muted hover:text-ink transition rounded p-1 ml-4 mt-0.5"
             aria-label={t.close}
           >
             <XIcon />
@@ -97,7 +97,7 @@ export default function SummaryPanel({ highlights, lang, onClose }: Props) {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100">
+        <div className="grid grid-cols-3 divide-x divide-line-soft border-b border-line-soft">
           <Stat label={t.statsHighlights} value={underlines.length} color="blue" />
           <Stat label={t.statsGlossary}   value={glossary.length}   color="indigo" />
           <Stat label={t.statsPages}      value={pages}             color="slate" />
@@ -106,13 +106,13 @@ export default function SummaryPanel({ highlights, lang, onClose }: Props) {
         {/* Content */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
           {highlights.length === 0 ? (
-            <p className="text-slate-400 text-sm text-center pt-10">{t.noHighlights}</p>
+            <p className="text-muted text-sm text-center pt-10">{t.noHighlights}</p>
           ) : (
             <>
               {/* Underlines grouped by page */}
               {sortedPages.length > 0 && (
                 <section>
-                  <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-3">
+                  <h3 className="text-xs font-semibold text-muted uppercase tracking-widest mb-3">
                     {t.sectionHighlights}
                   </h3>
                   <div className="space-y-2">
@@ -120,13 +120,13 @@ export default function SummaryPanel({ highlights, lang, onClose }: Props) {
                       byPage[page].map((h) => (
                         <div
                           key={h.id ?? `${page}-${h.content}`}
-                          className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5"
+                          className="flex items-start gap-3 bg-marker-soft border border-marker rounded-lg px-3 py-2.5"
                         >
-                          <span className="text-[10px] font-bold text-amber-600 bg-amber-100 rounded px-1.5 py-0.5 mt-0.5 whitespace-nowrap">
+                          <span className="text-[10px] font-bold text-marker-ink bg-marker-soft rounded px-1.5 py-0.5 mt-0.5 whitespace-nowrap">
                             {t.page} {page}
                           </span>
-                          <p className="text-sm text-slate-700 leading-snug">
-                            {h.content || <span className="italic text-slate-400">{t.noText}</span>}
+                          <p className="text-sm text-ink-soft leading-snug">
+                            {h.content || <span className="italic text-muted">{t.noText}</span>}
                           </p>
                         </div>
                       ))
@@ -138,14 +138,14 @@ export default function SummaryPanel({ highlights, lang, onClose }: Props) {
               {/* Glossary words */}
               {glossary.length > 0 && (
                 <section>
-                  <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-3">
+                  <h3 className="text-xs font-semibold text-muted uppercase tracking-widest mb-3">
                     {t.sectionGlossary}
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {glossary.map((h) => (
                       <span
                         key={h.id ?? h.content}
-                        className="bg-blue-50 border border-blue-200 text-blue-700 text-sm font-medium rounded-full px-3 py-1"
+                        className="bg-paper-deep border border-line text-ink text-sm font-medium rounded-full px-3 py-1"
                       >
                         {h.content}
                       </span>
@@ -158,15 +158,15 @@ export default function SummaryPanel({ highlights, lang, onClose }: Props) {
         </div>
 
         {/* Generate button (placeholder) */}
-        <div className="px-5 py-4 border-t border-slate-100 bg-slate-50">
+        <div className="px-5 py-4 border-t border-line-soft bg-paper">
           <button
             disabled
-            className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-500 to-indigo-500 text-white py-3 rounded-xl font-semibold opacity-60 cursor-not-allowed"
+            className="w-full flex items-center justify-center gap-2 bg-ink text-paper py-3 rounded-xl font-semibold opacity-60 cursor-not-allowed"
             title={t.soon}
           >
             <SparklesIcon />
             {t.generateBtn}
-            <span className="ml-auto text-[10px] font-bold bg-white/20 rounded-full px-2 py-0.5 uppercase tracking-wide">
+            <span className="ml-auto text-[10px] font-bold bg-paper/20 rounded-full px-2 py-0.5 uppercase tracking-wide">
               {t.soon}
             </span>
           </button>
@@ -178,14 +178,14 @@ export default function SummaryPanel({ highlights, lang, onClose }: Props) {
 
 function Stat({ label, value, color }: { label: string; value: number; color: 'blue' | 'indigo' | 'slate' }) {
   const colors = {
-    blue:   'text-blue-600',
-    indigo: 'text-indigo-600',
-    slate:  'text-slate-600',
+    blue:   'text-ink',
+    indigo: 'text-gloss',
+    slate:  'text-ink-soft',
   }
   return (
     <div className="flex flex-col items-center py-3 px-2">
       <span className={`text-2xl font-extrabold ${colors[color]}`}>{value}</span>
-      <span className="text-[11px] text-slate-400 mt-0.5 text-center leading-tight">{label}</span>
+      <span className="text-[11px] text-muted mt-0.5 text-center leading-tight">{label}</span>
     </div>
   )
 }

@@ -242,10 +242,10 @@ export default function RoomPage() {
   if (loadError) {
     const copy = t.loadError[loadError]
     return (
-      <main className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
-        <div role="alert" className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-200 p-8 text-center">
-          <h1 className="text-xl font-bold text-slate-900 mb-2">{copy.title}</h1>
-          <p className="text-slate-600 mb-6">{loadError === 'rate_limited' && waitSeconds === 0
+      <main className="min-h-screen flex items-center justify-center p-6 bg-paper">
+        <div role="alert" className="max-w-md w-full bg-sheet rounded-[var(--radius-card)] shadow-[var(--shadow-float)] border border-line p-8 text-center">
+          <h1 className="text-xl font-bold text-ink mb-2">{copy.title}</h1>
+          <p className="text-ink-soft mb-6">{loadError === 'rate_limited' && waitSeconds === 0
               ? t.readyAgain
               : copy.body.replace('{wait}', formatWait(waitSeconds, lang))}</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -254,14 +254,14 @@ export default function RoomPage() {
               <button
                 onClick={reloadRoom}
                 disabled={waitSeconds > 0}
-                className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-ink hover:bg-ink-soft text-white px-4 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {waitSeconds > 0 ? `${t.retry} (${waitSeconds})` : t.retry}
               </button>
             )}
             <Link
               href="/"
-              className="border border-slate-300 hover:bg-slate-100 text-slate-700 px-4 py-2 rounded-lg font-semibold transition-colors"
+              className="border border-line hover:bg-paper-deep text-ink-soft px-4 py-2 rounded-lg font-semibold transition-colors"
             >
               {t.home}
             </Link>
@@ -271,7 +271,7 @@ export default function RoomPage() {
     )
   }
 
-  if (!room) return <div className="p-10 text-center">{t.loading}</div>
+  if (!room) return <div className="min-h-screen bg-paper p-10 text-center font-serif italic text-muted">{t.loading}</div>
 
   const daysLeft = room.endDate ? daysUntil(room.endDate) : null
   const isLastDay = daysLeft === 0
@@ -280,17 +280,21 @@ export default function RoomPage() {
   return (
     <div className="h-screen flex flex-col">
       <MobileWarningModal lang={lang} />
-      <header className="bg-blue-600 text-white p-4 flex justify-between items-center h-16">
-        <h1 className="text-xl font-bold truncate">{room.title}</h1>
+      <header className="bg-paper text-ink border-b border-line px-5 flex justify-between items-center gap-4 h-16">
+        <div className="flex items-center gap-3 min-w-0">
+          <Link href="/" className="font-serif text-lg font-medium shrink-0"><span className="mark">Subrayado</span></Link>
+          <span className="text-faint" aria-hidden="true">/</span>
+          <h1 className="font-serif text-lg truncate">{room.title}</h1>
+        </div>
 
         <div className="flex items-center gap-2">
           {/* Days remaining badge */}
           {daysLeft !== null && daysLeft >= 0 && (
-            <div className={`px-2.5 py-1 rounded text-xs font-semibold ${isLastDay
-              ? 'bg-red-500 text-white'
+            <div className={`chip ${isLastDay
+              ? 'border-transparent bg-danger-soft text-danger'
               : daysLeft <= 3
-                ? 'bg-amber-400 text-slate-900'
-                : 'bg-blue-800 text-blue-100'
+                ? 'chip-marker'
+                : ''
               }`}>
               {isLastDay ? t.lastDay : `${daysLeft} ${t.daysLeft}`}
             </div>
@@ -300,7 +304,7 @@ export default function RoomPage() {
           {isAdmin && isLastDay && (
             <button
               onClick={() => setIsSummaryOpen(true)}
-              className="flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-900 px-3 py-1 rounded text-sm font-semibold transition-colors"
+              className="btn btn-marker min-h-9 px-4 text-sm"
               title={t.summaryBtn}
               aria-label={t.summaryBtn}
             >
@@ -309,23 +313,23 @@ export default function RoomPage() {
             </button>
           )}
 
-          <div className="bg-blue-800 px-3 py-1 rounded text-sm">PIN: {room.accessPin}</div>
+          <div className="chip font-mono tracking-widest"><span className="eyebrow">PIN</span>{room.accessPin}</div>
 
           <button
             onClick={() => setIsGlossaryOpen(true)}
-            className="flex items-center gap-1.5 bg-blue-500 hover:bg-blue-400 px-3 py-1 rounded text-sm transition-colors relative"
+            className="btn btn-ghost min-h-9 px-4 text-sm relative"
             aria-label="Abrir glosario"
           >
             <BookIcon />
             <span>{t.glossary}</span>
             {glossaryEntries.length > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 bg-amber-400 text-slate-900 text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center leading-none">
+              <span className="absolute -top-1.5 -right-1.5 bg-marker text-ink text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center leading-none">
                 {glossaryEntries.length > 9 ? '9+' : glossaryEntries.length}
               </span>
             )}
           </button>
 
-          <Link href="/" className="bg-red-500 hover:bg-red-600 px-3 py-1 rounded text-sm transition-colors">
+          <Link href="/" className="btn btn-ghost min-h-9 px-4 text-sm text-danger">
             {t.exit}
           </Link>
         </div>
@@ -333,7 +337,7 @@ export default function RoomPage() {
 
       <ConnectionBanner state={connection} lang={lang} onRetry={retryConnection} />
 
-      <main className="flex-1 overflow-hidden bg-slate-200">
+      <main className="flex-1 overflow-hidden bg-paper-deep">
         <PdfViewer
           fileUrl={room.bookUrl}
           roomId={room.id}

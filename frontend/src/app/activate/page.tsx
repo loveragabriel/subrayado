@@ -19,7 +19,7 @@ const failureTitle: Record<Failure['kind'], string> = {
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-200 p-8 text-center">
+    <div className="max-w-md w-full bg-sheet rounded-[var(--radius-card)] shadow-[var(--shadow-float)] border border-line p-8 text-center">
       {children}
     </div>
   )
@@ -69,7 +69,7 @@ function ActivateContent() {
   if (!failure) {
     return (
       <Card>
-        <p className="text-slate-600 animate-pulse">Activando sala...</p>
+        <p className="text-ink-soft animate-pulse">Activando sala...</p>
       </Card>
     )
   }
@@ -90,8 +90,8 @@ function ActivateContent() {
   return (
     <Card>
       <div role="alert">
-        <h1 className="text-xl font-bold text-slate-900 mb-2">{failureTitle[failure.kind]}</h1>
-        <p className="text-slate-600 mb-6">{body}</p>
+        <h1 className="text-xl font-bold text-ink mb-2">{failureTitle[failure.kind]}</h1>
+        <p className="text-ink-soft mb-6">{body}</p>
       </div>
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
         {canRetry && (
@@ -101,14 +101,14 @@ function ActivateContent() {
               setAttempt((n) => n + 1)
             }}
             disabled={waitSeconds > 0}
-            className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="bg-ink hover:bg-ink-soft text-white px-4 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {waitSeconds > 0 ? `Reintentar (${waitSeconds})` : 'Reintentar'}
           </button>
         )}
         <Link
           href="/"
-          className="border border-slate-300 hover:bg-slate-100 text-slate-700 px-4 py-2 rounded-lg font-semibold transition-colors"
+          className="border border-line hover:bg-paper-deep text-ink-soft px-4 py-2 rounded-lg font-semibold transition-colors"
         >
           Volver al inicio
         </Link>
@@ -119,14 +119,14 @@ function ActivateContent() {
 
 export default function ActivatePage() {
   return (
-    <main className="min-h-screen bg-slate-100 flex flex-col items-center justify-center gap-8 p-6">
-      <Link href="/" className="text-4xl font-extrabold text-blue-700 tracking-tight">
+    <main className="min-h-screen bg-paper-deep flex flex-col items-center justify-center gap-8 p-6">
+      <Link href="/" className="text-4xl font-extrabold text-ink tracking-tight">
         Subrayado
       </Link>
       <Suspense
         fallback={
           <Card>
-            <p className="text-slate-600">Cargando...</p>
+            <p className="text-ink-soft">Cargando...</p>
           </Card>
         }
       >

@@ -88,23 +88,23 @@ export default function CreateRoomCard({ lang, onSuccess }: Props) {
   return (
     <section
       aria-labelledby="crear-sala-heading"
-      className="bg-white p-8 rounded-2xl shadow-xl border border-slate-200 animate-fade-up [animation-delay:300ms]"
+      className="card p-8 animate-fade-up [animation-delay:300ms]"
     >
-      <h2 id="crear-sala-heading" className="text-2xl font-bold text-blue-600 mb-2">{t.title}</h2>
-      <p className="text-slate-500 mb-6 text-sm">{t.desc}</p>
+      <h2 id="crear-sala-heading" className="font-serif text-3xl font-medium text-ink mb-2">{t.title}</h2>
+      <p className="text-muted mb-6 text-sm">{t.desc}</p>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="relative flex items-center">
           <input
             type="email"
             placeholder={t.emailPlaceholder}
-            className="w-full border p-3 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-black"
+            className="field pr-12"
             onChange={(e) => setEmail(e.target.value)}
           />
           <label
             htmlFor="email"
             title={t.emailPlaceholder}
-            className={`absolute right-3 cursor-pointer transition ${email ? 'text-blue-600' : 'text-slate-400 hover:text-blue-500'}`}
+            className={`absolute right-3 cursor-pointer transition ${email ? 'text-ink' : 'text-muted hover:text-ink'}`}
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
@@ -116,13 +116,13 @@ export default function CreateRoomCard({ lang, onSuccess }: Props) {
           <input
             type="text"
             placeholder={t.bookPlaceholder}
-            className="w-full border p-3 pr-12 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-black"
+            className="field pr-12"
             onChange={(e) => setTitle(e.target.value)}
           />
           <label
             htmlFor="pdf-upload"
             title={file ? file.name : 'Subir PDF / ePub'}
-            className={`absolute right-3 cursor-pointer transition ${file ? 'text-blue-600' : 'text-slate-400 hover:text-blue-500'}`}
+            className={`absolute right-3 cursor-pointer transition ${file ? 'text-marker-ink' : 'text-muted hover:text-ink'}`}
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66L9.41 17.41a2 2 0 0 1-2.83-2.83l8.49-8.48" />
@@ -133,36 +133,36 @@ export default function CreateRoomCard({ lang, onSuccess }: Props) {
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="start-date" className="text-xs text-slate-500 mb-1 block">{t.startDate}</label>
+            <label htmlFor="start-date" className="eyebrow mb-1.5 block">{t.startDate}</label>
             <input
               id="start-date"
               type="date"
               min={localTodayStr()}
-              className="w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-black text-sm"
+              className="field text-sm"
               onChange={(e) => setStartDate(e.target.value)}
             />
           </div>
           <div>
-            <label htmlFor="end-date" className="text-xs text-slate-500 mb-1 block">{t.endDate}</label>
+            <label htmlFor="end-date" className="eyebrow mb-1.5 block">{t.endDate}</label>
             <input
               id="end-date"
               type="date"
               min={startDate || localTodayStr()}
-              className="w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-black text-sm"
+              className="field text-sm"
               onChange={(e) => setEndDate(e.target.value)}
             />
           </div>
         </div>
 
         {(error || wait.seconds > 0) && (
-          <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          <p role="alert" className="text-sm text-danger bg-danger-soft rounded-[var(--radius-control)] px-3 py-2">
             {wait.seconds > 0 ? t.errRateLimited(formatWait(wait.seconds, lang)) : error}
           </p>
         )}
 
         <button
           disabled={loading || wait.seconds > 0}
-          className="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition disabled:bg-slate-400"
+          className="btn btn-primary w-full"
         >
           {loading ? t.uploading : t.createBtn}
         </button>

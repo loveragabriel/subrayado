@@ -72,19 +72,19 @@ function TermsContent() {
   const otherLang = lang === 'es' ? 'en' : 'es'
 
   return (
-    <div className="min-h-screen bg-white px-6 py-16">
+    <div className="min-h-screen bg-sheet px-6 py-16">
       <div className="max-w-2xl mx-auto">
 
         <div className="flex items-center justify-between mb-10">
           <Link
             href={`/?lang=${lang}`}
-            className="text-sm text-blue-600 hover:text-blue-800 transition"
+            className="text-sm text-ink hover:text-ink transition"
           >
             {t.back}
           </Link>
           <button
             onClick={() => router.replace(`/terms?lang=${otherLang}`)}
-            className="flex items-center gap-1.5 text-slate-500 hover:text-slate-800 transition text-sm font-medium"
+            className="flex items-center gap-1.5 text-muted hover:text-ink transition text-sm font-medium"
             aria-label="Switch language"
           >
             <GlobeIcon />
@@ -92,22 +92,22 @@ function TermsContent() {
           </button>
         </div>
 
-        <h1 className="text-3xl font-extrabold text-slate-900 mb-2">{t.title}</h1>
-        <p className="text-sm text-slate-400 mb-12">{t.updated} · Subrayado</p>
+        <h1 className="text-3xl font-extrabold text-ink mb-2">{t.title}</h1>
+        <p className="text-sm text-muted mb-12">{t.updated} · Subrayado</p>
 
         <div className="space-y-8">
           {t.sections.map((section) => (
             <section key={section.heading}>
-              <h2 className="text-base font-semibold text-slate-800 mb-2">{section.heading}</h2>
-              <p className="text-slate-600 leading-relaxed text-sm">{section.body}</p>
+              <h2 className="text-base font-semibold text-ink mb-2">{section.heading}</h2>
+              <p className="text-ink-soft leading-relaxed text-sm">{section.body}</p>
             </section>
           ))}
         </div>
 
-        <div className="mt-16 pt-8 border-t border-slate-100">
+        <div className="mt-16 pt-8 border-t border-line-soft">
           <Link
             href={`/?lang=${lang}`}
-            className="text-sm text-blue-600 hover:text-blue-800 transition"
+            className="text-sm text-ink hover:text-ink transition"
           >
             {t.back}
           </Link>
@@ -119,7 +119,7 @@ function TermsContent() {
 
 export default function TermsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+    <Suspense fallback={<div className="min-h-screen bg-sheet" />}>
       <TermsContent />
     </Suspense>
   )

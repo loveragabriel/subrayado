@@ -84,7 +84,7 @@ export function ConnectionBanner({
 
   if (state.kind === 'blocked') {
     return (
-      <div role="alert" className="bg-red-600 text-white text-sm px-4 py-2 flex items-center justify-between gap-4">
+      <div role="alert" className="bg-danger text-white text-sm px-4 py-2 flex items-center justify-between gap-4">
         <span>{socketErrorMessage(state.code, lang)}</span>
         <button
           onClick={onRetry}
@@ -97,7 +97,7 @@ export function ConnectionBanner({
   }
 
   return (
-    <div role="status" className="bg-amber-400 text-slate-900 text-sm px-4 py-2">
+    <div role="status" className="bg-marker text-ink text-sm px-4 py-2">
       {state.kind === 'connecting' ? t.connecting : t.reconnecting}
     </div>
   )
@@ -126,10 +126,10 @@ export function ErrorToast({
   return (
     <div
       role="alert"
-      className="fixed bottom-4 right-4 z-50 max-w-sm bg-slate-900 text-white text-sm rounded-lg shadow-lg px-4 py-3 flex items-start gap-3"
+      className="fixed bottom-4 right-4 z-50 max-w-sm bg-ink text-white text-sm rounded-lg shadow-lg px-4 py-3 flex items-start gap-3"
     >
       <span className="flex-1">{socketErrorMessage(toast.code, lang)}</span>
-      <button onClick={onClose} aria-label={bannerCopy[lang].close} className="text-slate-300 hover:text-white leading-none">
+      <button onClick={onClose} aria-label={bannerCopy[lang].close} className="text-faint hover:text-white leading-none">
         ×
       </button>
     </div>
