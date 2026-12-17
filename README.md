@@ -25,7 +25,7 @@ Collaborative PDF reading app for book clubs. Create a room, upload a PDF, share
 | Database | PostgreSQL 15, Prisma ORM 6 |
 | Real-time | Socket.IO 4.8 (WebSocket transport) |
 | File storage | Cloudinary (PDFs and ePubs) |
-| Email | SendGrid (magic link delivery) |
+| Email | Resend (magic link delivery) |
 | Rate limiting | @nestjs/throttler (REST + WebSocket) |
 
 ## Architecture
@@ -35,7 +35,7 @@ subrayado/
 ├── backend/          # NestJS REST API + Socket.IO gateway (port 3000)
 │   ├── src/
 │   │   ├── rooms/    # Controller, service, gateway, DTOs, constants
-│   │   ├── email/    # MailModule + MailService (SendGrid)
+│   │   ├── email/    # MailModule + MailService (Resend)
 │   │   ├── prisma/   # PrismaService singleton
 │   │   └── config/   # Cloudinary + Multer configuration (lazy-init)
 │   └── prisma/
@@ -75,8 +75,8 @@ CLOUDINARY_API_SECRET=your_api_secret
 ALLOWED_ORIGIN=http://localhost:3001
 NEXT_PUBLIC_API_URL=http://localhost:3000
 FRONTEND_URL=http://localhost:3001
-SENDGRID_API_KEY=your_sendgrid_api_key
-SENDGRID_FROM_EMAIL=your_verified_sender@email.com
+RESEND_API_KEY=your_resend_api_key
+RESEND_FROM_EMAIL=Subrayado <no-reply@your-domain.com>
 ```
 
 **3. Build and start:**
@@ -134,8 +134,8 @@ npm run dev                   # Starts on port 3001
 | `CLOUDINARY_API_SECRET` | Yes | Cloudinary API secret |
 | `ALLOWED_ORIGIN` | Yes | Frontend URL for CORS (e.g. `http://localhost:3001`) |
 | `FRONTEND_URL` | Yes | Frontend base URL used to build magic link emails (e.g. `http://localhost:3001`) |
-| `SENDGRID_API_KEY` | Yes | SendGrid API key — app fails at startup if missing |
-| `SENDGRID_FROM_EMAIL` | Yes | Verified sender address in your SendGrid account |
+| `RESEND_API_KEY` | Yes | Resend API key — app fails at startup if missing |
+| `RESEND_FROM_EMAIL` | Yes | Sender on a domain verified in Resend (`onboarding@resend.dev` works for tests, but only delivers to your own Resend account email) |
 | `PORT` | No | Backend port (default: `3000`) |
 | `NEXT_PUBLIC_API_URL` | Yes | Backend URL for frontend (e.g. `http://localhost:3000`) |
 | `THROTTLE_TTL` | No | Rate limit window in ms (default: `60000`) |
