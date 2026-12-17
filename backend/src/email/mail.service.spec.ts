@@ -25,11 +25,14 @@ function makeService(env?: Record<string, string>): MailService {
 describe('MailService', () => {
   const originalFetch = global.fetch;
   let fetchMock: jest.Mock;
+  let logError: jest.SpyInstance;
 
   beforeEach(() => {
     fetchMock = jest.fn();
     global.fetch = fetchMock as unknown as typeof fetch;
-    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    logError = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
   });
 
   afterEach(() => {
@@ -108,7 +111,7 @@ describe('MailService', () => {
         verifyUrl: 'https://app.example.com/activate?token=abc',
       }),
     ).rejects.toThrow('Resend responded 403');
-    expect(Logger.prototype.error).toHaveBeenCalled();
+    expect(logError).toHaveBeenCalled();
   });
 
   it('throws when the request itself fails', async () => {
