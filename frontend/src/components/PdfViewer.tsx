@@ -5,6 +5,7 @@ import { defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
 import { highlightPlugin, RenderHighlightsProps } from '@react-pdf-viewer/highlight';
 import { Socket } from 'socket.io-client';
 import { Highlight } from '../types/highlights';
+import { colors, highlightStyles } from '../styles/tokens';
 
 const uiCopy = {
   es: {
@@ -80,9 +81,9 @@ export default function PdfViewer({ fileUrl, roomId, socket, initialHighlights, 
               style={Object.assign(
                 {},
                 {
-                  background: h.type === 'glossary' ? 'rgba(96, 165, 250, 0.35)' : 'rgba(255, 226, 0, 0.4)',
-                  borderBottom: h.type === 'glossary' ? '3px solid #2563eb' : '3px solid #d4af37',
-                  opacity: 0.5,
+                  // Margen: one marker color for everyone, no reader is singled out
+                  ...(h.type === 'glossary' ? highlightStyles.glossary : highlightStyles.underline),
+                  mixBlendMode: 'multiply',
                   pointerEvents: 'none',
                   position: 'absolute',
                 },
@@ -157,17 +158,21 @@ export default function PdfViewer({ fileUrl, roomId, socket, initialHighlights, 
             zIndex: 10,
             display: 'flex',
             gap: '4px',
+            padding: '4px',
+            borderRadius: '9999px',
+            background: colors.ink,
+            boxShadow: '0 8px 24px rgba(23, 21, 15, 0.18)',
           }}
         >
           <button
-            className="bg-yellow-400 text-black px-2 py-1 rounded shadow-lg text-sm font-bold hover:bg-yellow-300 transition-colors"
+            className="bg-marker text-ink px-3 py-1 rounded-full text-sm font-medium hover:bg-marker-soft transition-colors"
             onClick={handleUnderline}
           >
             {t.underline}
           </button>
           {singleWord && (
             <button
-              className="bg-blue-600 text-white px-2 py-1 rounded shadow-lg text-sm font-bold hover:bg-blue-500 transition-colors"
+              className="text-paper px-3 py-1 rounded-full text-sm font-medium hover:bg-ink-soft transition-colors"
               onClick={handleGlossary}
             >
               {t.glossary}
@@ -217,7 +222,7 @@ function DuplicateWordModal({ word, t, onClose }: {
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/40 z-50 backdrop-blur-sm"
+        className="fixed inset-0 bg-ink/30 z-50 backdrop-blur-sm"
         aria-hidden="true"
       />
 
@@ -228,19 +233,19 @@ function DuplicateWordModal({ word, t, onClose }: {
         aria-labelledby="dup-title"
         className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
       >
-        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 pointer-events-auto">
+        <div className="bg-sheet rounded-[var(--radius-card)] shadow-[var(--shadow-float)] w-full max-w-sm p-6 pointer-events-auto">
           {/* Icon + title */}
           <div className="flex items-center gap-3 mb-3">
-            <span className="flex items-center justify-center w-9 h-9 rounded-full bg-blue-100">
+            <span className="flex items-center justify-center w-9 h-9 rounded-full bg-gloss-soft">
               <BookCheckIcon />
             </span>
-            <h2 id="dup-title" className="font-bold text-slate-800 text-base leading-tight">
+            <h2 id="dup-title" className="font-bold text-ink text-base leading-tight">
               {t.duplicateTitle}
             </h2>
           </div>
 
           {/* Message */}
-          <p className="text-sm text-slate-500 mb-5">{t.duplicateMsg(word)}</p>
+          <p className="text-sm text-muted mb-5">{t.duplicateMsg(word)}</p>
 
           {/* Actions */}
           <div className="flex gap-3">
@@ -248,14 +253,14 @@ function DuplicateWordModal({ word, t, onClose }: {
               href={defineUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
+              className="flex-1 flex items-center justify-center gap-1.5 bg-ink hover:bg-ink-soft text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
             >
               <ExternalLinkIcon />
               {t.defineLink}
             </a>
             <button
               onClick={onClose}
-              className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold py-2.5 rounded-lg transition-colors"
+              className="flex-1 bg-paper-deep hover:bg-line-soft text-ink-soft text-sm font-semibold py-2.5 rounded-lg transition-colors"
             >
               {t.close}
             </button>
@@ -268,7 +273,7 @@ function DuplicateWordModal({ word, t, onClose }: {
 
 function BookCheckIcon() {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={colors.gloss} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
       <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
       <polyline points="9 11 11 13 15 9" />

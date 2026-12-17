@@ -48,23 +48,23 @@ export default function MobileWarningModal({ lang: initialLang }: MobileWarningM
   if (!isMobile || dismissed) return null
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 px-6">
-      <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/40 px-6">
+      <div className="bg-sheet rounded-[var(--radius-card)] shadow-[var(--shadow-float)] max-w-sm w-full p-6">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-bold text-blue-700">{t.title}</h2>
+          <h2 className="text-lg font-bold text-ink">{t.title}</h2>
           <button
             onClick={() => setLang(lang === 'es' ? 'en' : 'es')}
-            className="flex items-center gap-1 text-slate-400 hover:text-slate-700 transition text-xs font-medium"
+            className="flex items-center gap-1 text-muted hover:text-ink transition text-xs font-medium"
             aria-label="Switch language"
           >
             <GlobeIcon />
             <span>{t.switchLang}</span>
           </button>
         </div>
-        <p className="text-sm text-slate-600 leading-relaxed mb-6">{t.body}</p>
+        <p className="text-sm text-ink-soft leading-relaxed mb-6">{t.body}</p>
         <button
           onClick={() => setDismissed(true)}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
+          className="w-full bg-ink hover:bg-ink-soft text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
         >
           {t.button}
         </button>
