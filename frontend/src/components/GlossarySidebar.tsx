@@ -20,34 +20,34 @@ export default function GlossarySidebar({ entries, isOpen, onClose }: GlossarySi
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className={`fixed inset-0 bg-black/20 z-40 transition-opacity duration-300 ${
+        className={`fixed inset-0 bg-ink/20 z-40 transition-opacity duration-300 ${
           isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       />
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 right-0 h-full w-80 bg-white shadow-2xl z-50 flex flex-col transition-transform duration-300 ease-in-out ${
+        className={`fixed top-0 right-0 h-full w-80 bg-sheet shadow-[var(--shadow-float)] z-50 flex flex-col transition-transform duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
         aria-label="Glosario"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-line-soft">
           <div className="flex items-center gap-2">
             <BookIcon />
-            <h2 className="font-semibold text-slate-800 text-sm tracking-widest uppercase">
+            <h2 className="font-semibold text-ink text-sm tracking-widest uppercase">
               Glosario
             </h2>
             {entries.length > 0 && (
-              <span className="bg-blue-100 text-blue-700 text-xs font-bold rounded-full px-2 py-0.5">
+              <span className="bg-gloss-soft text-ink text-xs font-bold rounded-full px-2 py-0.5">
                 {entries.length}
               </span>
             )}
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 transition rounded-md p-1 hover:bg-slate-100"
+            className="text-muted hover:text-ink transition rounded-md p-1 hover:bg-paper-deep"
             aria-label="Cerrar glosario"
           >
             <XIcon />
@@ -57,7 +57,7 @@ export default function GlossarySidebar({ entries, isOpen, onClose }: GlossarySi
         {/* Word list */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2">
           {entries.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center text-slate-400 gap-3 pb-16">
+            <div className="flex flex-col items-center justify-center h-full text-center text-muted gap-3 pb-16">
               <BookIcon size={32} muted />
               <p className="text-sm">Aún no hay palabras en el glosario.</p>
               <p className="text-xs leading-relaxed max-w-[200px]">
@@ -71,13 +71,13 @@ export default function GlossarySidebar({ entries, isOpen, onClose }: GlossarySi
                 href={`https://www.google.com/search?q=define+${encodeURIComponent(entry.content ?? '')}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center justify-between bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 rounded-lg px-4 py-3 transition-colors"
+                className="group flex items-center justify-between bg-paper hover:bg-paper-deep border border-line hover:border-line rounded-lg px-4 py-3 transition-colors"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-800 group-hover:text-blue-700 transition-colors truncate">
+                  <p className="text-sm font-medium text-ink group-hover:text-ink transition-colors truncate">
                     {entry.content}
                   </p>
-                  <p className="text-xs text-slate-400 mt-0.5">Pág. {entry.page + 1}</p>
+                  <p className="text-xs text-muted mt-0.5">Pág. {entry.page + 1}</p>
                 </div>
                 <ExternalLinkIcon />
               </a>
@@ -101,7 +101,7 @@ function BookIcon({ size = 16, muted = false }: { size?: number; muted?: boolean
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={muted ? 'text-slate-300' : 'text-slate-600'}
+      className={muted ? 'text-faint' : 'text-ink-soft'}
       aria-hidden="true"
     >
       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
@@ -142,7 +142,7 @@ function ExternalLinkIcon() {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="text-slate-400 group-hover:text-blue-500 transition-colors flex-shrink-0 ml-2"
+      className="text-muted group-hover:text-ink transition-colors flex-shrink-0 ml-2"
       aria-hidden="true"
     >
       <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
