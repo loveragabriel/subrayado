@@ -19,7 +19,7 @@ Two independent apps under one repo:
 - `main.ts` — Bootstrap: CORS from `ALLOWED_ORIGIN`, global `ValidationPipe` (whitelist, forbidNonWhitelisted, transform)
 - `rooms/` — Single feature module handling all business logic:
   - `rooms.controller.ts` — REST endpoints:
-    - `POST /rooms` — upload PDF/ePub ≤50 MB + create room; throttled at `THROTTLE_ROOMS_LIMIT`
+    - `POST /rooms` — create room from PDF/ePub ≤50 MB; throttled at `THROTTLE_ROOMS_LIMIT`. Order: validate form + dates → check file content → upload to Cloudinary → create room + magic token in one write → send email (one retry after `MAIL_RETRY_DELAY_MS`, default 1000). A DB failure removes the upload; an email failure removes room, token and upload and answers 503
     - `GET /rooms/join/:pin` — find room by PIN; returns only `{ id }`
     - `GET /rooms/verify?token=` — verify magic token, mark room as `verified`, return `{ adminToken, roomId }`
     - `GET /rooms/:id` — public room fields (`PUBLIC_ROOM_FIELDS`: id, title, accessPin, bookUrl, startDate, endDate) plus the newest 500 underlines and every glossary word; never coordinatorEmail, adminToken, bookPublicId or members
@@ -32,7 +32,10 @@ Two independent apps under one repo:
   - Initialized via `OnModuleInit` — calls `getOrThrow('RESEND_API_KEY')` and `getOrThrow('RESEND_FROM_EMAIL')` so app **fails at startup** if either var is missing
   - A non-2xx answer from Resend is thrown as an error, so callers see a failed send
   - `sendMagicLinkEmail(dto: SendMagicLinkDto)` — bilingual (ES/EN via `dto.lang ?? 'es'`), 15-min expiry link
-- `config/cloudinary/config.ts` — Cloudinary + Multer storage; lazy-initialized (`ensureConfigured()` called on first upload to avoid race with `ConfigModule`); PDFs as `resource_type: image`, ePub as `resource_type: raw` in `subrayado_books/` folder
+- `rooms/upload/` — room-creation upload flow:
+  - `book-file.ts` — Multer options (temp file on disk under `os.tmpdir()/subrayado-uploads`, random name, 50 MB, `.pdf`/`.epub` → else 400) and `detectBookKind()` (content check: `%PDF-` header, or ZIP declaring `application/epub+zip`)
+  - `cleanup-upload.interceptor.ts` — deletes the temp file when the request ends, success or error; must be listed after `FileInterceptor`
+  - `book-storage.service.ts` — `BookStorage`: Cloudinary upload/remove; random `public_id` in `subrayado_books/`; PDFs as `resource_type: image`, ePub as `raw`
 - `prisma/` — `PrismaService` singleton wrapping `@prisma/client`
 - `prisma/schema.prisma` — Data models: `Room` (includes `adminToken`, `coordinatorEmail`, `verified`, `startDate`, `endDate`), `MagicToken` (token, expiry, used flag, 1:1 with Room), `User`, `RoomMember`, `Highlight` (coords stored as JSON), `Glossary`
 

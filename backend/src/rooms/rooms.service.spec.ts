@@ -7,6 +7,7 @@ import {
 import { PrismaService } from 'src/prisma/prisma.service';
 import { MailService } from 'src/email/mail.service';
 import { ConfigService } from '@nestjs/config';
+import { BookStorage } from './upload/book-storage.service';
 
 describe('RoomsService', () => {
   let service: RoomsService;
@@ -18,6 +19,7 @@ describe('RoomsService', () => {
         { provide: PrismaService, useValue: {} },
         { provide: MailService, useValue: {} },
         { provide: ConfigService, useValue: {} },
+        { provide: BookStorage, useValue: {} },
       ],
     }).compile();
 
@@ -80,6 +82,7 @@ describe('RoomsService room loading', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: MailService, useValue: {} },
         { provide: ConfigService, useValue: {} },
+        { provide: BookStorage, useValue: {} },
       ],
     }).compile();
     service = module.get<RoomsService>(RoomsService);
