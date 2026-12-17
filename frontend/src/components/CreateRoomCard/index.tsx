@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { ConfirmedRoom, EmailSentResponse } from '@/types/room'
 import { createRoomCopy } from './copy'
+import { formatWait, retryAfterSeconds, useCountdown } from '@/lib/rateLimit'
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024
 
@@ -22,6 +23,7 @@ export default function CreateRoomCard({ lang, onSuccess }: Props) {
   const [endDate, setEndDate] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const wait = useCountdown()
   const t = createRoomCopy[lang]
   const [email, setEmail] = useState('')
 
@@ -62,6 +64,8 @@ export default function CreateRoomCard({ lang, onSuccess }: Props) {
 
     try {
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/rooms`, { method: 'POST', body: formData })
+      // The throttler's message is "ThrottlerException: Too Many Requests"
+      if (response.status === 429) return wait.start(retryAfterSeconds(response))
       const data = await response.json()
 
       if (!response.ok) throw new Error(data.message || 'Error al crear sala')
@@ -150,14 +154,14 @@ export default function CreateRoomCard({ lang, onSuccess }: Props) {
           </div>
         </div>
 
-        {error && (
+        {(error || wait.seconds > 0) && (
           <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-            {error}
+            {wait.seconds > 0 ? t.errRateLimited(formatWait(wait.seconds, lang)) : error}
           </p>
         )}
 
         <button
-          disabled={loading}
+          disabled={loading || wait.seconds > 0}
           className="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition disabled:bg-slate-400"
         >
           {loading ? t.uploading : t.createBtn}

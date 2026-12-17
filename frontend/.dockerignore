@@ -1,0 +1,11 @@
+# The image installs its own Linux dependencies and builds from source:
+# host node_modules (other OS binaries), build output and secrets stay out
+node_modules
+dist
+.next
+coverage
+.env
+.env.*
+!.env.example
+*.log
+.git

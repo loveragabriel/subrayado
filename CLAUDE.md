@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Subrayado** is a collaborative PDF reading app for book clubs. Users create rooms by uploading a PDF or ePub (stored on Cloudinary), share an **8-character PIN** with others, and see each other's highlights in real time via WebSockets. Highlights are persisted in PostgreSQL. Room creation requires email verification via a magic link (SendGrid).
+**Subrayado** is a collaborative PDF reading app for book clubs. Users create rooms by uploading a PDF or ePub (stored on Cloudinary), share an **8-character PIN** with others, and see each other's highlights in real time via WebSockets. Highlights are persisted in PostgreSQL. Room creation requires email verification via a magic link (Resend).
 
 ## Architecture
 
@@ -20,16 +20,17 @@ Two independent apps under one repo:
 - `rooms/` — Single feature module handling all business logic:
   - `rooms.controller.ts` — REST endpoints:
     - `POST /rooms` — upload PDF/ePub ≤50 MB + create room; throttled at `THROTTLE_ROOMS_LIMIT`
-    - `GET /rooms/join/:pin` — find room by PIN (excludes adminToken)
+    - `GET /rooms/join/:pin` — find room by PIN; returns only `{ id }`
     - `GET /rooms/verify?token=` — verify magic token, mark room as `verified`, return `{ adminToken, roomId }`
-    - `GET /rooms/:id` — get full room data including highlights and glossaries
+    - `GET /rooms/:id` — public room fields (`PUBLIC_ROOM_FIELDS`: id, title, accessPin, bookUrl, startDate, endDate) plus the newest 500 underlines and every glossary word; never coordinatorEmail, adminToken, bookPublicId or members
   - `rooms.service.ts` — Prisma queries: room CRUD, highlight creation, glossary management, magic token lifecycle; validates `startDate`/`endDate` (past date, end before start, missing start) throwing `BadRequestException` with specific messages
   - `gateway.ts` — Socket.IO gateway: `joinRoom`, `sendHighlight`, `addWord` events; emits `receivedHighlight` and `newGlossaryEntry` to room members; room capped at 20 concurrent users; in-memory per-socket rate limiting (Map-based, 60s windows)
   - `dto/` — `CreateRoomDto` (title, coordinatorEmail, startDate?, endDate?, lang?), `SendHighlightDto`, `AddWordDto`, `HighlightAreaDto`
   - `constants/` — `rest-errors.constants.ts`, `ws-errors.constants.ts` (all error strings in Spanish)
 - `email/` — `MailModule` + `MailService`:
-  - Uses `@sendgrid/mail` via HTTPS (no SMTP)
-  - Initialized via `OnModuleInit` — calls `getOrThrow('SENDGRID_API_KEY')` and `getOrThrow('SENDGRID_FROM_EMAIL')` so app **fails at startup** if either var is missing
+  - Sends through Resend's HTTP API (`POST https://api.resend.com/emails`) with the built-in `fetch`; no SDK, no SMTP; 10 s timeout
+  - Initialized via `OnModuleInit` — calls `getOrThrow('RESEND_API_KEY')` and `getOrThrow('RESEND_FROM_EMAIL')` so app **fails at startup** if either var is missing
+  - A non-2xx answer from Resend is thrown as an error, so callers see a failed send
   - `sendMagicLinkEmail(dto: SendMagicLinkDto)` — bilingual (ES/EN via `dto.lang ?? 'es'`), 15-min expiry link
 - `config/cloudinary/config.ts` — Cloudinary + Multer storage; lazy-initialized (`ensureConfigured()` called on first upload to avoid race with `ConfigModule`); PDFs as `resource_type: image`, ePub as `resource_type: raw` in `subrayado_books/` folder
 - `prisma/` — `PrismaService` singleton wrapping `@prisma/client`
@@ -110,8 +111,8 @@ CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
 ALLOWED_ORIGIN=http://localhost:3001
 FRONTEND_URL=http://localhost:3001
-SENDGRID_API_KEY=your_sendgrid_api_key
-SENDGRID_FROM_EMAIL=your_verified_sender@email.com
+RESEND_API_KEY=your_resend_api_key
+RESEND_FROM_EMAIL=Subrayado <no-reply@your-domain.com>
 THROTTLE_TTL=60000
 THROTTLE_ROOMS_LIMIT=5
 THROTTLE_HIGHLIGHT_LIMIT=30

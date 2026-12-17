@@ -13,6 +13,9 @@ async function bootstrap() {
   app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 2));
   app.enableCors({
     origin: process.env.ALLOWED_ORIGIN,
+    // The throttler sends the seconds left until the limit resets; the
+    // frontend shows them instead of a vague "wait a minute"
+    exposedHeaders: ['Retry-After'],
   });
   app.useGlobalPipes(
     new ValidationPipe({

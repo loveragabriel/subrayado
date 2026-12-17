@@ -10,13 +10,68 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-newsreader);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ------------------------------------------------------------------
+   Margen design system — tokens. Full guide: docs/DESIGN.md
+   Each --color-* below becomes a Tailwind utility (bg-paper,
+   text-ink, border-line, bg-marker...). Mirror in src/styles/tokens.ts.
+   ------------------------------------------------------------------ */
+@theme {
+  /* Surfaces */
+  --color-paper: #fafaf8;
+  --color-paper-deep: #f1efe8;
+  --color-sheet: #ffffff;
+
+  /* Ink */
+  --color-ink: #17150f;
+  --color-ink-soft: #3a372f;
+  --color-muted: #5e5a50;
+  --color-faint: #b8b2a3;
+
+  /* Lines */
+  --color-line: #e3ddd0;
+  --color-line-soft: #ece7dc;
+
+  /* The highlighter: the brand's one accent */
+  --color-marker: #ffe066;
+  --color-marker-edge: #c9a500;
+  --color-marker-soft: #fff1b8;
+  --color-marker-ink: #7a4b00;
+
+  /* Glossary words */
+  --color-gloss: #2f5bea;
+  --color-gloss-soft: #e8edfd;
+
+  /* States */
+  --color-live: #2f8f5b;
+  --color-danger: #b4381c;
+  --color-danger-soft: #fbe7e1;
+
+  /* Radii */
+  --radius-sheet: 6px;
+  --radius-card: 10px;
+  --radius-control: 12px;
+
+  /* Shadows */
+  --shadow-sheet: 0 30px 60px -30px rgb(23 21 15 / 0.25);
+  --shadow-float: 0 16px 32px -16px rgb(23 21 15 / 0.25);
+
+  /* Type scale (Tailwind text-* utilities) */
+  --text-display: 5.5rem;
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.02em;
+  --text-title: 2.75rem;
+  --text-title--line-height: 1.05;
+  --text-reading: 1.1875rem;
+  --text-reading--line-height: 1.75;
+}
+
+/* The app has a single light design: a dark system theme used to turn pages
+   without their own background (like /activate) black. */
+:root {
+  color-scheme: light;
 }
 
 body {
@@ -38,4 +93,143 @@ body {
 
 @utility animate-fade-up {
   animation: fade-up 0.6s ease-out both;
+}
+
+/* ------------------------------------------------------------------
+   Margen design system — base components. Plain CSS classes so they
+   work next to Tailwind utilities: <button class="btn btn-primary">.
+   ------------------------------------------------------------------ */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 150ms, color 150ms, border-color 150ms;
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--color-gloss);
+    outline-offset: 2px;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-ink-soft);
+  }
+  .btn-marker {
+    background: var(--color-marker);
+    color: var(--color-ink);
+  }
+  .btn-marker:hover:not(:disabled) {
+    background: #ffd633;
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-ink);
+    border-color: var(--color-line);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--color-paper-deep);
+  }
+
+  .field {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-line);
+    background: var(--color-sheet);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+  }
+  .field::placeholder {
+    color: var(--color-muted);
+  }
+  .field:focus-visible {
+    outline: 2px solid var(--color-gloss);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+  .field-pin {
+    font-family: var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .card {
+    background: var(--color-sheet);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-float);
+  }
+
+  /* The PDF page: plain paper, square-ish corners */
+  .sheet {
+    background: var(--color-sheet);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sheet);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.875rem;
+    border-radius: 9999px;
+    border: 1px solid var(--color-line);
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+  }
+  .chip-marker {
+    border-color: transparent;
+    background: var(--color-marker-soft);
+    color: var(--color-marker-ink);
+  }
+
+  /* Small mono labels: "CAPÍTULO 3 · PÁG. 42", PINs */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  /* Brand mark: a highlighter stroke behind a word (titles, logo) */
+  .mark {
+    background: linear-gradient(
+      transparent 52%,
+      var(--color-marker) 52%,
+      var(--color-marker) 92%,
+      transparent 92%
+    );
+    padding: 0 0.1em;
+  }
+
+  /* Highlights inside the reader. One color for everyone. */
+  .hl-underline {
+    background: rgb(255 224 102 / 0.6);
+    border-bottom: 2px solid var(--color-marker-edge);
+  }
+  .hl-glossary {
+    background: rgb(47 91 234 / 0.1);
+    border-bottom: 3px solid var(--color-gloss);
+  }
 }

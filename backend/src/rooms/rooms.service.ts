@@ -35,6 +35,19 @@ export function generatePin(): string {
   return pin;
 }
 
+/** Underlines sent when a room loads; the newest ones win */
+export const MAX_LOADED_UNDERLINES = 500;
+
+/** Room fields that anyone with the room link may see */
+export const PUBLIC_ROOM_FIELDS = {
+  id: true,
+  title: true,
+  accessPin: true,
+  bookUrl: true,
+  startDate: true,
+  endDate: true,
+} as const satisfies Prisma.RoomSelect;
+
 @Injectable()
 export class RoomsService {
   constructor(
@@ -159,56 +172,51 @@ export class RoomsService {
     });
   }
 
-  async findByPin(
-    pin: string,
-  ): Promise<(Omit<Room, 'adminToken'> & { highlights: any[] }) | null> {
+  /**
+   * Anyone with the PIN can call this, so it returns only what joining needs:
+   * the room id. The room itself loads afterwards through findOne.
+   */
+  async findByPin(pin: string): Promise<{ id: string } | null> {
     return this.prisma.room.findUnique({
-      where: {
-        accessPin: pin.toUpperCase(),
-      },
-      select: {
-        id: true,
-        title: true,
-        accessPin: true,
-        bookUrl: true,
-        bookPublicId: true,
-        startDate: true,
-        endDate: true,
-        coordinatorEmail: true,
-        verified: true,
-        createdAt: true,
-        updatedAt: true,
-        highlights: {
-          take: 500,
-          orderBy: { createdAt: 'asc' },
-        },
-      },
+      where: { accessPin: pin.toUpperCase() },
+      select: { id: true },
     });
   }
 
+  /**
+   * Anyone with the room link can call this, so it returns only what the room
+   * page shows. Kept out on purpose: coordinatorEmail (personal data),
+   * bookPublicId (internal Cloudinary id), members, the glossaries table
+   * (glossary words already come in highlights) and bookkeeping fields.
+   */
   async findOne(id: string) {
-    return this.prisma.room.findUnique({
+    const room = await this.prisma.room.findUnique({
       where: { id },
-      select: {
-        id: true,
-        title: true,
-        accessPin: true,
-        bookUrl: true,
-        bookPublicId: true,
-        createdAt: true,
-        updatedAt: true,
-        startDate: true,
-        endDate: true,
-        coordinatorEmail: true,
-        verified: true,
-        highlights: {
-          take: 500,
-          orderBy: { createdAt: 'asc' },
-        },
-        members: true,
-        glossaries: true,
-      },
+      select: PUBLIC_ROOM_FIELDS,
     });
+    if (!room) return null;
+    return { ...room, highlights: await this.findRoomHighlights(id) };
+  }
+
+  /**
+   * The newest MAX_LOADED_UNDERLINES underlines plus every glossary word, in
+   * the order they were created. The cap used to keep the oldest 500, so in a
+   * busy room new highlights vanished on reload; glossary words are never
+   * capped so the glossary and its duplicate check stay complete.
+   */
+  private async findRoomHighlights(roomId: string) {
+    const [underlines, glossary] = await Promise.all([
+      this.prisma.highlight.findMany({
+        where: { roomId, type: { not: 'glossary' } },
+        // id is autoincrement: insertion order without createdAt ties
+        orderBy: { id: 'desc' },
+        take: MAX_LOADED_UNDERLINES,
+      }),
+      this.prisma.highlight.findMany({
+        where: { roomId, type: 'glossary' },
+      }),
+    ]);
+    return [...underlines, ...glossary].sort((a, b) => a.id - b.id);
   }
 
   async findOneWithToken(id: string) {
